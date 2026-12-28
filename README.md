@@ -291,3 +291,7 @@ git push origin main
 - `github` 可填公开仓库的完整 HTTPS 地址。`demo` 支持站内路径或外部 HTTPS 地址。`images`、`github`、`demo` 和 `featured` 都可省略。
 - 新的主站工具可在 `src/pages/tools/` 创建一个 `.astro` 页面，复用 [Tool 布局](src/layouts/Tool.astro)，在 `src/data/tools.ts` 对应的 `tools` 中添加 `name`、`description` 和 `path`。通用公式集中在 [math.ts](src/utils/math.ts)。
 - 删除一款示例应用时，先检查项目 `demo` 和博客正文里是否还有指向它的链接。移除相关条目后执行 `npm run verify` 检查遗漏。
+
+## NAiCT 备赛专栏
+
+访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、损失函数与动作分块实验、六道 Python 编程题和五道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。

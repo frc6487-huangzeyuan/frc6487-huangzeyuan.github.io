@@ -1,0 +1,78 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+}
+const { name, label, unit, min, max, step = 1, value } = Astro.props;
+---
+
+<div class="slider">
+  <div class="row">
+    <label for={name}>{label}</label>
+    <span>
+      <input type="number" value={value} min={min} max={max} step={step} aria-label={label + ' 数值'} />
+      {unit}
+    </span>
+  </div>
+  <input type="range" id={name} name={name} min={min} max={max} step={step} value={value} />
+</div>
+<style>
+  /* Astro 可能在第一组滑块后插入模块脚本，多组控件仍保持统一间距。 */
+  .slider ~ .slider {
+    margin-top: 1.2rem;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--secondary);
+  }
+  span {
+    display: flex;
+    align-items: center;
+    gap: 0.44rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+  }
+  input[type='number'] {
+    width: 76px;
+    text-align: right;
+    padding: 0.23rem 0.38rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+  }
+  input[type='range'] {
+    width: 100%;
+    height: 22px;
+    display: block;
+  }
+</style>
+<script>
+  for (const frame of document.querySelectorAll('.slider')) {
+    const field = frame.querySelector<HTMLInputElement>('[type=number]')!;
+    const range = frame.querySelector<HTMLInputElement>('[type=range]')!;
+    field.addEventListener('change', () => {
+      if (Number.isFinite(field.valueAsNumber)) range.value = field.value;
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    field.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') field.blur();
+    });
+    range.addEventListener('input', () => {
+      field.value = range.value;
+    });
+  }
+</script>

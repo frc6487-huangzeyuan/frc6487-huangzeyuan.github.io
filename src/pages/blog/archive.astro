@@ -1,0 +1,67 @@
+---
+import Site from '@/layouts/Site.astro';
+import PageHeading from '@/components/PageHeading.astro';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import { getPosts, postLink } from '@/utils/blog';
+import { dateText, url } from '@/utils/paths';
+const posts = await getPosts();
+const years = Array.from(new Set(posts.map((p) => p.data.date.getUTCFullYear())));
+---
+
+<Site title="文章归档" description="按年份和发布日期查找所有技术文章。">
+  <div class="wrap inner-page narrow">
+    <a class="back-link" href={url('blog/')}>
+      <ArrowLeft size={17} />
+      技术博客
+    </a>
+    <PageHeading label="Archive" title="文章归档" description={`共 ${posts.length} 篇文章`} />
+    {!posts.length && <p class="empty">还没有发布文章。</p>}
+    <div data-pagefind-ignore>
+      {years.map((year) => (
+        <section>
+          <h2>{year}</h2>
+          {posts
+            .filter((post) => post.data.date.getUTCFullYear() === year)
+            .map((post) => (
+              <a class="archive-link" href={postLink(post)}>
+                <time datetime={post.data.date.toISOString()}>{dateText(post.data.date).slice(5)}</time>
+                <span>
+                  {post.data.title} {post.data.example && <small>示例</small>}
+                </span>
+              </a>
+            ))}
+        </section>
+      ))}
+    </div>
+  </div>
+</Site>
+<style>
+  section {
+    margin-bottom: 3rem;
+  }
+  h2 {
+    margin-bottom: 1rem;
+    font-size: 1.55rem;
+    font-family: var(--font-mono);
+  }
+  .archive-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.65rem;
+    padding-block: 1.3rem;
+    border-top: 1px solid var(--line);
+  }
+  .archive-link:hover {
+    color: var(--accent);
+  }
+  time {
+    font: 400 0.9rem var(--font-mono);
+    color: var(--muted);
+  }
+  small {
+    font-size: 0.76rem;
+    color: var(--accent);
+    white-space: nowrap;
+    margin-left: 0.5rem;
+  }
+</style>

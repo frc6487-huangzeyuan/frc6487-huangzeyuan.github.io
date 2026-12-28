@@ -1,0 +1,112 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import Slider from '@/components/Slider.astro';
+import Download from '@lucide/astro/icons/download';
+---
+
+<Tool
+  title="运动曲线分析"
+  label="Motion Profiles"
+  description="在相同路程与时长下，对比线性、三次和五次插值。移动采样时间，读取三条曲线上的值。"
+>
+  <div class="tool-bar">
+    <div class="flex gap-1" role="group" aria-label="查看物理量">
+      {['位移', '速度', '加速度'].map((type, i) => (
+        <button class="chip" data-quantity={i} aria-pressed={i === 0}>
+          {type}
+        </button>
+      ))}
+    </div>
+    <button id="download" class="icon-btn" aria-label="导出 CSV" title="导出 CSV">
+      <Download size={17} />
+    </button>
+  </div>
+  <div id="chart" aria-label="运动曲线对比图" role="img">
+    <p>正在加载图表…</p>
+  </div>
+  <dl class="data-readout">
+    {['线性', '三次', '五次'].map((name, i) => (
+      <div>
+        <dt>
+          <i></i>
+          {name}
+        </dt>
+        <dd>
+          <span id={'sample-' + i}>—</span> <small>cm</small>
+        </dd>
+      </div>
+    ))}
+  </dl>
+  <Fragment slot="settings">
+    <h2>运动参数</h2>
+    <Slider name="distance" label="路程" value={80} min={1} max={200} unit="cm" />
+    <Slider name="duration" label="时长" value={4} min={0.5} max={10} step={0.1} unit="s" />
+    <hr />
+    <Slider name="instant" label="采样进度" value={35} min={0} max={100} unit="%" />
+    <p>
+      采样时间{' '}
+      <output id="time" for="instant duration">
+        1.40
+      </output>{' '}
+      s
+    </p>
+    <button class="button reset" id="reset">
+      恢复默认参数
+    </button>
+  </Fragment>
+  <Fragment slot="notes">
+    <h2>如何比较三条曲线</h2>
+    <p>
+      设归一化时间为 <code>u = t / T</code>，路程为 <code>D</code>。位移分别取 <code>Du</code>、
+      <code>D(3u² − 2u³)</code> 和 <code>D(10u³ − 15u⁴ + 6u⁵)</code>
+      。对时间求一阶、二阶导数即可得到速度和加速度。
+    </p>
+    <p>
+      试试把采样进度调到 0% 或
+      100%。三次曲线的起止速度为零，五次曲线的起止加速度也为零。图表只包含运动区间，不包含区间外的启停过程。右上角可导出
+      101 个时刻的全部数据。
+    </p>
+  </Fragment>
+</Tool>
+<style>
+  #chart {
+    height: clamp(320px, 33vw, 465px);
+    width: 100%;
+  }
+  #chart p {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    color: var(--muted);
+    padding: 1.5rem;
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+  }
+  i {
+    display: inline-block;
+    background: var(--blue);
+    width: 14px;
+    height: 3px;
+  }
+  div:nth-child(2) > dt i {
+    background: var(--accent);
+  }
+  div:nth-child(3) > dt i {
+    background: var(--violet);
+  }
+  #time {
+    color: var(--accent);
+    font-family: var(--font-mono);
+  }
+  @media (max-width: 540px) {
+    dd small {
+      display: block;
+    }
+  }
+</style>
+<script>
+  import '@/scripts/motion';
+</script>

@@ -1,0 +1,160 @@
+---
+import Site from '@/layouts/Site.astro';
+import GitHub from '@/components/GitHub.astro';
+import Mail from '@lucide/astro/icons/mail';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { profile } from '@/data/profile';
+
+const history = [
+  { title: '教育背景', label: 'Education', entries: profile.education },
+  { title: '竞赛经历', label: 'Competitions', entries: profile.competitions },
+];
+---
+
+<Site title="关于我" description={profile.intro} type="关于">
+  <div class="wrap inner-page">
+    <header>
+      <span class="eyebrow">About Me</span>
+      <!-- prettier-ignore -->
+      <h1 data-pagefind-meta="title">你好，我是 <span>{profile.name}</span><b aria-hidden="true">.</b></h1>
+      <p data-pagefind-meta="description">{profile.intro}</p>
+      <div class="flex gap-3 flex-wrap mt-8">
+        <a class="button" href={profile.github} target="_blank" rel="noopener noreferrer">
+          <GitHub size={18} />
+          GitHub
+          <ArrowUpRight size={16} />
+        </a>
+        {profile.email && (
+          <a class="button" href={'mailto:' + profile.email}>
+            <Mail size={18} />
+            {profile.email}
+          </a>
+        )}
+      </div>
+    </header>
+    <section>
+      <div>
+        <h2>技术兴趣</h2>
+        <span class="micro">Interests</span>
+      </div>
+      <dl>
+        {profile.interests.map((i) => (
+          <div>
+            <dt>
+              {i.zh}
+              <span>{i.en}</span>
+            </dt>
+            <dd>{i.detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    <section>
+      <div>
+        <h2>技术栈</h2>
+        <span class="micro">Technology</span>
+      </div>
+      <dl>
+        {profile.stack.map((s) => (
+          <div>
+            <dt>{s.label}</dt>
+            <dd class="flex flex-wrap gap-2">
+              {s.items.map((t) => (
+                <span class="tag">{t}</span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    {history.map((group) => (
+      <section>
+        <div>
+          <h2>{group.title}</h2>
+          <span class="micro">{group.label}</span>
+        </div>
+        {group.entries.length === 0 ? (
+          <p class="placeholder" data-pagefind-ignore>
+            待补充
+          </p>
+        ) : (
+          <dl>
+            {group.entries.map((entry) => (
+              <div>
+                <dt>
+                  {entry.title}
+                  <span>{entry.period}</span>
+                </dt>
+                <dd>{entry.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+    ))}
+  </div>
+</Site>
+<style>
+  header {
+    padding: 1rem 0 clamp(3rem, 7vw, 6rem);
+  }
+  h1 {
+    font-size: clamp(2rem, 4vw, 3.45rem);
+    margin: 1.1rem 0;
+    letter-spacing: -0.045em;
+  }
+  h1 span {
+    white-space: nowrap;
+  }
+  b {
+    color: var(--accent);
+  }
+  header p {
+    max-width: 44rem;
+    font-size: clamp(1rem, 1.3vw, 1.16rem);
+    color: var(--secondary);
+    line-height: 1.95;
+  }
+  section {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    gap: 1.5rem;
+    border-top: 1px solid var(--line);
+    padding-block: 3rem;
+  }
+  h2 {
+    font-size: 1.38rem;
+    margin-bottom: 0.4rem;
+  }
+  dl {
+    display: grid;
+    gap: 2rem;
+  }
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    font-size: 1.095rem;
+    font-weight: 540;
+  }
+  dt span {
+    font: 400 0.83rem var(--font-mono);
+    color: var(--muted);
+  }
+  dd,
+  .placeholder {
+    font-size: 0.96rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+  @media (max-width: 700px) {
+    section {
+      grid-template-columns: 1fr;
+      padding-block: 2.2rem;
+    }
+    h1 span {
+      display: inline-block;
+    }
+  }
+</style>

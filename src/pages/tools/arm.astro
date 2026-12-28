@@ -1,0 +1,115 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import Slider from '@/components/Slider.astro';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Minus from '@lucide/astro/icons/minus';
+import Plus from '@lucide/astro/icons/plus';
+import { arm } from '@/utils/math';
+import { getPosts, postLink } from '@/utils/blog';
+const example = (await getPosts()).find((p) => p.id === 'robot-arm-kinematics');
+---
+
+<Tool
+  title="三维机械臂"
+  label="ArmLab"
+  description="转动底座、肩关节和肘关节，观察末端坐标的变化。拖动画布可旋转视角。"
+  image="images/arm-lab.webp"
+>
+  <div class="tool-bar">
+    <div class="flex gap-1" role="group" aria-label="视角">
+      <button class="chip" data-view="perspective" aria-pressed="true">
+        透视
+      </button>
+      <button class="chip" data-view="side" aria-pressed="false">
+        侧视
+      </button>
+      <button class="chip" data-view="top" aria-pressed="false">
+        俯视
+      </button>
+    </div>
+    <div class="flex items-center">
+      <button class="icon-btn" id="zoom-out" aria-label="缩小">
+        <Minus size={17} />
+      </button>
+      <button class="icon-btn" id="zoom-in" aria-label="放大">
+        <Plus size={17} />
+      </button>
+    </div>
+  </div>
+  <div id="arm-stage">
+    <span id="loading" role="status">
+      正在加载模型…
+    </span>
+  </div>
+  <dl class="data-readout">
+    {['X', 'Y', 'Z'].map((axis) => (
+      <div>
+        <dt>末端 {axis}</dt>
+        <dd>
+          <span id={'tcp-' + axis}>—</span> <small>cm</small>
+        </dd>
+      </div>
+    ))}
+  </dl>
+  <Fragment slot="settings">
+    <h2>关节角度</h2>
+    <Slider name="yaw" label="底座旋转" min={-180} max={180} value={-12} unit="°" />
+    <Slider name="shoulder" label="肩关节" min={0} max={145} value={54} unit="°" />
+    <Slider name="elbow" label="肘关节" min={-140} max={140} value={-86} unit="°" />
+    <hr />
+    <h3>连杆参数</h3>
+    <p>
+      底座高度 {arm.base} cm，上臂 {arm.upper} cm，前臂与夹爪共 {arm.fore} cm。
+    </p>
+    <button class="button reset" id="reset">
+      恢复初始姿态
+    </button>
+    <p id="fallback-note" hidden>
+      当前浏览器未启用 WebGL，已切换为二维投影。
+    </p>
+  </Fragment>
+  <Fragment slot="notes">
+    <h2>读懂坐标</h2>
+    <p>
+      以底座中心为原点，Z
+      轴向上。肩角从水平面量起，肘角相对上臂量起，末端取两个夹指尖端之间的中心。模型只演示几何运动，未计算碰撞或实际关节限位。
+    </p>
+    {example && (
+      <a class="text-link" href={postLink(example)}>
+        阅读正运动学示例
+        <ArrowRight size={16} />
+      </a>
+    )}
+  </Fragment>
+</Tool>
+<style>
+  #arm-stage {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: radial-gradient(ellipse at 48% 40%, #142739, #070f1a 79%);
+    position: relative;
+  }
+  #arm-stage :global(canvas) {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: relative;
+    touch-action: none;
+  }
+  #loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #bac7d2;
+    font-size: 0.9rem;
+  }
+  @media (max-width: 550px) {
+    #arm-stage {
+      aspect-ratio: 1.24;
+    }
+  }
+</style>
+<script>
+  import '@/scripts/arm';
+</script>

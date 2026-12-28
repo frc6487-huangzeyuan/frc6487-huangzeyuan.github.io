@@ -1,0 +1,72 @@
+---
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import Rss from '@lucide/astro/icons/rss';
+import Mail from '@lucide/astro/icons/mail';
+import GitHub from './GitHub.astro';
+import { profile } from '@/data/profile';
+import { url } from '@/utils/paths';
+---
+
+<footer>
+  <div class="wrap flex items-center justify-between gap-4 flex-wrap">
+    <span>
+      © {new Date().getFullYear()} {profile.name}
+    </span>
+    <nav class="flex items-center" aria-label="页脚导航">
+      <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub 个人主页">
+        <GitHub size={17} />
+        <span>GitHub</span>
+      </a>
+      {profile.email && (
+        <a href={'mailto:' + profile.email} aria-label="发送邮件">
+          <Mail size={17} />
+          <span>Email</span>
+        </a>
+      )}
+      <a href={url('/rss.xml')} aria-label="订阅 RSS">
+        <Rss size={17} />
+        <span>RSS</span>
+      </a>
+      <a href="#top" class="top" aria-label="返回顶部" title="返回顶部">
+        <ArrowUp size={18} />
+      </a>
+    </nav>
+  </div>
+</footer>
+<style>
+  footer {
+    padding-block: 1.75rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  nav {
+    gap: 1.8rem;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+    min-height: 38px;
+  }
+  a:hover {
+    color: var(--accent);
+  }
+  .top {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    width: 38px;
+    justify-content: center;
+  }
+  @media (max-width: 600px) {
+    footer {
+      font-size: 0.8rem;
+    }
+    nav {
+      gap: 1.1rem;
+    }
+    a span {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { url } from '@/utils/paths';
+import type { Project } from '@/data/projects';
+interface Props {
+  project: Project;
+}
+const { project: p } = Astro.props;
+---
+
+<a class="project" data-item={p.category} href={url('/projects/' + p.slug + '/')}>
+  <div class="media">
+    <img
+      src={url(p.cover)}
+      alt={p.title + ' 项目预览'}
+      width="960"
+      height="540"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <div class="flex justify-between items-center gap-2 mt-5">
+    <h3>
+      {p.name}
+      <span>{p.title}</span>
+    </h3>
+    <ArrowUpRight size={19} />
+  </div>
+  <p>{p.summary}</p>
+  <div class="flex flex-wrap gap-2 mt-4">
+    {p.tech.map((t) => (
+      <span class="tag">{t}</span>
+    ))}
+  </div>
+</a>
+<style>
+  .project {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  h3 {
+    font-size: 1.22rem;
+    font-weight: 630;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 0.6rem;
+    letter-spacing: -0.028em;
+  }
+  h3 span {
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--secondary);
+  }
+  .project :global(svg) {
+    color: var(--muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .project:hover :global(svg) {
+    transform: translate(2px, -2px);
+  }
+  .project:hover h3,
+  .project:hover :global(svg) {
+    color: var(--accent);
+  }
+  p {
+    flex-grow: 1;
+    margin-top: 0.65rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+  @container (max-width:16rem) {
+    h3 {
+      flex-direction: column;
+      align-items: flex-start;
+      row-gap: 0.25rem;
+    }
+    p {
+      flex-grow: 0;
+    }
+  }
+</style>

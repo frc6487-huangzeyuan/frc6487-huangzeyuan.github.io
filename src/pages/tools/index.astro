@@ -1,0 +1,115 @@
+---
+import Site from '@/layouts/Site.astro';
+import PageHeading from '@/components/PageHeading.astro';
+import { toolGroups } from '@/data/tools';
+import { url } from '@/utils/paths';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Axis3D from '@lucide/astro/icons/axis-3d';
+import ChartSpline from '@lucide/astro/icons/chart-spline';
+import BrainCircuit from '@lucide/astro/icons/brain-circuit';
+import Wrench from '@lucide/astro/icons/wrench';
+
+const icons = [Axis3D, ChartSpline, BrainCircuit, Wrench];
+const description = '调节参数、验证公式、比较算法。所有计算都在当前浏览器中完成。';
+---
+
+<Site title="交互工具" description={description}>
+  <div class="wrap inner-page">
+    <PageHeading title="交互工具" label="Tools" description={description} />
+    {toolGroups.map((group, i) => {
+      const Icon = icons[i] || Wrench;
+      return (
+        <section>
+          <header class="flex gap-4">
+            <Icon size={24} />
+            <div>
+              <h2>{group.name}</h2>
+              <span class="micro">{group.label}</span>
+            </div>
+          </header>
+          <div class="tools">
+            {group.tools.map((tool) => (
+              <a href={url(tool.path)}>
+                <div>
+                  <h3>
+                    {tool.name}
+                    {tool.standalone && <span class="tag">HTML</span>}
+                  </h3>
+                  <p>{tool.description}</p>
+                </div>
+                <ArrowUpRight size={20} />
+              </a>
+            ))}
+            {!group.tools.length && <span class="muted">暂未添加工具</span>}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</Site>
+<style>
+  section {
+    padding: 2.5rem 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 36% 1fr;
+  }
+  section:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  header :global(svg) {
+    color: var(--accent);
+    margin-top: 2px;
+  }
+  h2 {
+    font-size: 1.32rem;
+  }
+  .micro {
+    display: inline-block;
+    margin-top: 0.46rem;
+    font-size: 0.7rem;
+  }
+  a {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  a + a {
+    margin-top: 1.75rem;
+    border-top: 1px dashed var(--line);
+    padding-top: 1.75rem;
+  }
+  a :global(svg) {
+    color: var(--muted);
+    flex: none;
+  }
+  a:hover h3,
+  a:hover :global(svg) {
+    color: var(--accent);
+  }
+  h3 {
+    font-size: 1.12rem;
+    font-weight: 550;
+  }
+  p {
+    font-size: 0.94rem;
+    margin-top: 0.47rem;
+    color: var(--muted);
+  }
+  .tag {
+    padding: 0.06rem 0.36rem;
+    margin-left: 0.8rem;
+    font-size: 0.69rem;
+    vertical-align: middle;
+  }
+  @media (max-width: 760px) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 1.6rem;
+    }
+    .tools {
+      padding-left: 2.5rem;
+    }
+  }
+</style>

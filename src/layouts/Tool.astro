@@ -1,0 +1,44 @@
+---
+import Site from '@/layouts/Site.astro';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import { url } from '@/utils/paths';
+import '@/styles/lab.css';
+
+interface Props {
+  title: string;
+  label: string;
+  description: string;
+  image?: string;
+}
+const { title, label, description, image } = Astro.props;
+---
+
+<Site title={title} description={description} type="工具" image={image}>
+  <div class="wrap tool-page inner-page">
+    <a class="back-link" href={url('tools/')} data-pagefind-ignore>
+      <ArrowLeft size={17} />
+      全部工具
+    </a>
+    <header>
+      <div class="flex gap-4 items-baseline flex-wrap">
+        <h1 data-pagefind-meta="title">{title}</h1>
+        <span class="micro">{label}</span>
+      </div>
+      <p data-pagefind-meta="description">{description}</p>
+    </header>
+    <noscript>
+      <p>启用 JavaScript 后即可调整参数和查看计算结果。</p>
+    </noscript>
+    <div class="workspace">
+      <div class="viewer">
+        <slot />
+      </div>
+      <aside class="settings" aria-label="参数设置">
+        <slot name="settings" />
+      </aside>
+    </div>
+    <section class="lab-notes">
+      <slot name="notes" />
+    </section>
+  </div>
+</Site>

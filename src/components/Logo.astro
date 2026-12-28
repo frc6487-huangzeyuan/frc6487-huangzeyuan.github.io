@@ -1,0 +1,33 @@
+---
+import { profile } from '@/data/profile';
+import { url } from '@/utils/paths';
+---
+
+<a class="brand inline-flex items-center" href={url()} aria-label={profile.name + ' 首页'}>
+  <svg width="42" height="26" viewBox="0 0 50 26" fill="currentColor" aria-hidden="true">
+    <path d="M6 0h23l-2 5-16 16h10l-2 5H0l2-5L18 5H4z" />
+    <path fill="var(--accent)" d="M31 0h6l-4 10h7l4-10h6L40 26h-6l4-11h-7l-4 11h-6z" />
+  </svg>
+  <span>{profile.brand}</span>
+</a>
+<style>
+  .brand {
+    color: var(--text);
+    gap: 0.68rem;
+    font-size: 1.2rem;
+    font-weight: 660;
+    letter-spacing: -0.045em;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  @media (max-width: 520px) {
+    .brand {
+      font-size: 1.08rem;
+      gap: 0.48rem;
+    }
+    svg {
+      width: 36px;
+    }
+  }
+</style>

@@ -1,0 +1,176 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import Slider from '@/components/Slider.astro';
+import Copy from '@lucide/astro/icons/copy';
+---
+
+<Tool
+  title="旋转表示转换"
+  label="Orientation"
+  description="用欧拉角描述三维姿态，实时计算单位四元数和旋转矩阵。"
+>
+  <div class="tool-bar">
+    <span class="micro">R = Rz · Ry · Rx</span>
+    <button class="button compact" id="copy">
+      <Copy size={15} />
+      <span>复制 JSON</span>
+    </button>
+  </div>
+  <div class="results">
+    <section>
+      <h2>单位四元数</h2>
+      <dl>
+        {['x', 'y', 'z', 'w'].map((key) => (
+          <div>
+            <dt>{key}</dt>
+            <dd id={'q' + key}></dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    <section>
+      <h2>旋转矩阵</h2>
+      <div class="matrix">
+        <table aria-label="三维旋转矩阵">
+          <tbody>
+            {[0, 1, 2].map((row) => (
+              <tr>
+                {[0, 1, 2].map((col) => (
+                  <td id={'m' + row + col}></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <textarea aria-label="转换结果 JSON" readonly hidden id="backup"></textarea>
+  </div>
+  <Fragment slot="settings">
+    <h2>欧拉角</h2>
+    <Slider name="roll" label="滚转 Roll" value={20} min={-180} max={180} step={0.1} unit="°" />
+    <Slider name="pitch" label="俯仰 Pitch" value={30} min={-180} max={180} step={0.1} unit="°" />
+    <Slider name="yaw" label="偏航 Yaw" value={45} min={-180} max={180} step={0.1} unit="°" />
+    <button class="button reset" id="zero">
+      全部归零
+    </button>
+  </Fragment>
+  <Fragment slot="notes">
+    <h2>坐标约定</h2>
+    <p>
+      采用右手坐标系、主动旋转和列向量。向量先绕固定 X 轴滚转，再绕固定 Y 轴俯仰，最后绕固定 Z
+      轴偏航。输入单位为度。四元数按 <code>(x, y, z, w)</code> 排列，实部在最后。
+    </p>
+    <p>
+      页面显示五位小数，复制的 JSON 包含完整计算精度。可以将三个角归零，验证四元数为{' '}
+      <code>(0, 0, 0, 1)</code> 且矩阵为单位阵。
+    </p>
+  </Fragment>
+</Tool>
+<style>
+  .results {
+    padding: clamp(1rem, 2.7vw, 2.35rem);
+  }
+  .results section + section {
+    margin-top: 2.25rem;
+  }
+  h2 {
+    font-size: 1rem;
+    letter-spacing: 0;
+    color: var(--secondary);
+    font-weight: 500;
+  }
+  dl,
+  .matrix {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  dl {
+    margin-top: 1.2rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+  dt {
+    color: var(--accent);
+    font-size: 0.87rem;
+  }
+  dd {
+    font-size: clamp(0.93rem, 1.44vw, 1.22rem);
+    margin-top: 0.33rem;
+  }
+  .matrix {
+    margin-top: 1.5rem;
+    width: 100%;
+    max-width: 560px;
+    border-inline: 2px solid var(--border);
+    display: block;
+  }
+  table {
+    width: 100%;
+    text-align: center;
+  }
+  td {
+    padding: 0.65rem 0.1rem;
+    font-size: clamp(0.77rem, 1.47vw, 1.1rem);
+  }
+  textarea {
+    width: 100%;
+    margin-top: 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.6rem;
+    font: 400 0.8rem var(--font-mono);
+  }
+  @media (max-width: 540px) {
+    dl {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tool-bar .micro {
+      letter-spacing: 0.03em;
+      font-size: 0.65rem;
+    }
+    .button {
+      padding-inline: 0.65rem;
+    }
+  }
+</style>
+<script>
+  import { rotation } from '@/utils/math';
+  const sliders = document.querySelectorAll<HTMLInputElement>('.settings input[type=range]');
+  const text = document.querySelector<HTMLTextAreaElement>('#backup')!;
+  const copy = document.querySelector<HTMLButtonElement>('#copy')!;
+  const label = copy.querySelector('span')!;
+  const fmt = (value: number) => Number(value.toFixed(5)).toFixed(5);
+  function update() {
+    const [r = 0, p = 0, y = 0] = Array.from(sliders).map((input) => input.valueAsNumber);
+    const result = rotation(r, p, y);
+    for (const [k, v] of Object.entries(result.quaternion))
+      document.getElementById('q' + k)!.textContent = fmt(v);
+    result.matrix.forEach((row, i) =>
+      row.forEach((v, j) => (document.getElementById('m' + i + j)!.textContent = fmt(v))),
+    );
+    text.value = JSON.stringify({ degrees: { roll: r, pitch: p, yaw: y }, ...result }, null, 2);
+    text.hidden = true;
+    label.textContent = '复制 JSON';
+  }
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text.value);
+      label.textContent = '已复制';
+    } catch {
+      text.hidden = false;
+      text.select();
+      label.textContent = '已选中';
+    }
+    setTimeout(() => (label.textContent = '复制 JSON'), 1800);
+  };
+  sliders.forEach((input) => input.addEventListener('input', update));
+  document.getElementById('zero')!.onclick = () => {
+    sliders.forEach((input) => {
+      input.value = '0';
+      input.dispatchEvent(new Event('input'));
+    });
+  };
+  update();
+</script>

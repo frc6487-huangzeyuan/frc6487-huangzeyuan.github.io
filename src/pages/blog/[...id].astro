@@ -1,0 +1,170 @@
+---
+import { render } from 'astro:content';
+import Site from '@/layouts/Site.astro';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import List from '@lucide/astro/icons/list';
+import { getPosts, postLink, type Post } from '@/utils/blog';
+import { dateText, url } from '@/utils/paths';
+import 'katex/dist/katex.min.css';
+import '@/styles/article.css';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: { post, prev: posts[index + 1], next: posts[index - 1] },
+  }));
+}
+interface Props {
+  post: Post;
+  prev?: Post;
+  next?: Post;
+}
+const { post, prev, next } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<Site
+  title={data.title}
+  description={data.description}
+  image={data.cover}
+  type="文章"
+  published={data.date}
+  updated={data.updated}
+>
+  <div class="wrap article-grid inner-page">
+    <article>
+      <a class="back-link" href={url('blog/')} data-pagefind-ignore>
+        <ArrowLeft size={17} />
+        全部文章
+      </a>
+      <header class="article-header">
+        <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
+          <time datetime={data.date.toISOString()}>{dateText(data.date, 'long')}</time>
+          <a href={url('blog/?category=' + encodeURIComponent(data.category))}>{data.category}</a>
+          {data.example && <strong class="example">示例文章</strong>}
+        </div>
+        <h1 data-pagefind-meta="title">{data.title}</h1>
+        <p data-pagefind-meta="description">{data.description}</p>
+        <div class="flex flex-wrap items-center gap-2 mt-5">
+          {data.tags.map((t) => (
+            <a class="tag" href={url('blog/?tag=' + encodeURIComponent(t))}>
+              #{t}
+            </a>
+          ))}
+          {data.updated && <span class="updated">更新于 {dateText(data.updated)}</span>}
+        </div>
+      </header>
+      {toc.length > 0 && (
+        <details class="mobile-toc" data-pagefind-ignore>
+          <summary>文章目录</summary>
+          <ol>
+            {toc.map((h) => (
+              <li class:list={[{ sub: h.depth === 3 }]}>
+                <a href={'#' + h.slug}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      {data.cover && (
+        <div class="media article-cover" data-pagefind-ignore>
+          <img
+            src={url(data.cover)}
+            alt={data.coverAlt || data.title}
+            width="960"
+            height="540"
+            fetchpriority="high"
+          />
+        </div>
+      )}
+      <div class="prose">
+        <Content />
+      </div>
+      <nav class="post-nav" aria-label="相邻文章" data-pagefind-ignore>
+        {prev && (
+          <a href={postLink(prev)}>
+            <span>
+              <ArrowLeft size={16} />
+              上一篇
+            </span>
+            {prev.data.title}
+          </a>
+        )}
+        {next && (
+          <a class="next" href={postLink(next)}>
+            <span>
+              下一篇
+              <ArrowRight size={16} />
+            </span>
+            {next.data.title}
+          </a>
+        )}
+      </nav>
+    </article>
+    {toc.length > 0 && (
+      <aside class="toc" data-pagefind-ignore>
+        <nav aria-label="文章目录">
+          <h2>
+            <List size={18} /> 文章目录
+          </h2>
+          <ol>
+            {toc.map((h) => (
+              <li class:list={[{ sub: h.depth === 3 }]}>
+                <a href={'#' + h.slug}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+    )}
+  </div>
+</Site>
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  function highlight() {
+    const current = headings.findLastIndex(
+      (heading) => heading && heading.getBoundingClientRect().top < 160,
+    );
+    links.forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  if (links.length) {
+    highlight();
+    document.addEventListener('scroll', highlight, { passive: true });
+  }
+  document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    if (!code) return;
+    const frame = document.createElement('div');
+    frame.className = 'code-block';
+    pre.before(frame);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '复制';
+    button.setAttribute('aria-label', '复制代码');
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent || '');
+        button.textContent = '已复制';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = '已选中';
+      }
+      window.setTimeout(() => {
+        button.textContent = '复制';
+      }, 1800);
+    });
+    frame.append(pre, button);
+  });
+</script>

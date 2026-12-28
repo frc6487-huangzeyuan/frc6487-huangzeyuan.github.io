@@ -1,0 +1,21 @@
+---
+import Site from '@/layouts/Site.astro';
+import PageHeading from '@/components/PageHeading.astro';
+import Filters from '@/components/Filters.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import { projects } from '@/data/projects';
+const description = '从机械臂控制到路径搜索，查看项目的实现思路，动手运行在线演示。';
+---
+
+<Site title="项目作品" description={description}>
+  <div class="wrap inner-page">
+    <PageHeading label="Projects" title="项目作品" description={description} />
+    <Filters label="项目分类" categories={projects.map((p) => p.category)} />
+    <div class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3" data-pagefind-ignore>
+      {projects.map((project) => (
+        <ProjectCard project={project} />
+      ))}
+    </div>
+    {!projects.length && <p class="empty">暂时还没有公开的项目。</p>}
+  </div>
+</Site>

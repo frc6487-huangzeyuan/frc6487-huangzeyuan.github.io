@@ -1,0 +1,456 @@
+---
+import Site from '@/layouts/Site.astro';
+import { url } from '@/utils/paths';
+const steps = [
+  [
+    '读懂一次示范',
+    '在回放中找出接近、夹取、搬运、释放四个时刻。Leader 记录操作者的指令，Follower 执行动作。把同一时间的腕部画面、环境画面、关节状态和动作放在一起看。',
+    '能解释夹爪已经合上而物体没动的案例。先查遮挡和接触，再查动作与画面的时差。',
+  ],
+  [
+    '先做小批量采集',
+    '先用单臂练习固定起点的抓放，再看双臂交接。确认左右腕相机、主视角和关节顺序，记录标定 ID。每轮只改变一个条件，例如物体的初始位置。',
+    '抽查首、中、末三个回合。对照 meta/info.json 的帧率、特征和视频路径，排除卡帧、左右互换和复位混入。',
+  ],
+  [
+    '建立 ACT 基线',
+    '先按完整回合留出验证集，再计算训练集的归一化统计量。用小数据检查训练是否能跑通，保存数据版本、随机种子、批大小、训练步数与检查点。',
+    '云端训练前确认数据在持久目录、显卡可用、离线权重齐全。先做短跑，确认日志更新、检查点能重新加载，再安排长任务。',
+  ],
+  [
+    '用新场景复测',
+    '在训练集外固定一组起点和成功标准，例如物体完全进入目标框且释放后保持稳定。逐次记录抓空、交接掉落、放置偏移与超时。',
+    '比较两个检查点时保持测试条件一致，报告成功次数和总次数。把失败按阶段归类，下一轮只改一项，再用同一组条件复测。',
+  ],
+];
+const quiz = [
+  [
+    '一段录像切出的相邻帧随机分到了训练集和验证集，会怎样？',
+    '验证结果可能偏乐观',
+    '一定能提高新场景成功率',
+    0,
+    '相邻帧几乎相同，验证集可能泄漏训练场景。按完整回合分组，新场景泛化还要按布局或采集批次留出。',
+  ],
+  [
+    '训练误差一直下降，验证误差却持续上升，先做什么？',
+    '一直加训练步数',
+    '回看较早检查点和数据划分',
+    1,
+    '这是过拟合的常见信号。检查划分是否合理，再比较不同检查点的验证表现。',
+  ],
+  [
+    '双臂交接频繁失败，回放里左腕视频显示的是右侧，先查哪里？',
+    '相机名称和物理设备映射',
+    '学习率',
+    0,
+    '确认左右视角、关节顺序和时间同步。错误的输入语义会沿着数据链传到推理端。',
+  ],
+  [
+    '动作窗口包含 12 帧，采样频率 30 Hz，按每帧一个控制周期计算可覆盖多久？',
+    '2.5 秒',
+    '0.4 秒',
+    1,
+    '12 ÷ 30 = 0.4 秒。首末采样点的时间差则为 11 ÷ 30 秒。',
+  ],
+  [
+    '模型在 10 次试验中成功 8 次，能否断言它比 20 次成功 15 次的模型更好？',
+    '可以，80% 大于 75%',
+    '还要看测试条件和样本量',
+    1,
+    '小样本有随机波动。先配对起点、任务和成功定义，再增加重复次数。',
+  ],
+];
+---
+
+<Site
+  title="NAiCT 备赛专栏"
+  type="专栏"
+  description="高中组 LeRobot 与 Aloha 双臂模仿学习路线，含动作分块、损失函数与 Python 编程实验。"
+>
+  <div class="wrap study">
+    <header>
+      <div>
+        <small>ROBOT LEARNING　 /　 高中组</small>
+        <h1 data-pagefind-meta="title">
+          <em>NAiCT</em> 备赛专栏
+        </h1>
+        <p>让机械臂学会一次抓放，需要给模型看什么？从一段示范出发，拆开数据、训练和评估的每一步。</p>
+      </div>
+      <svg viewBox="0 0 360 185" role="img" aria-label="双臂交接方块的示意图">
+        <defs>
+          <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" fill="var(--border)" />
+          </pattern>
+        </defs>
+        <rect width="360" height="185" fill="url(#dots)" />
+        <path d="M22 155H337M180 14V159" stroke="var(--border)" stroke-dasharray="4 4" />
+        {[0, 1].map((i) => (
+          <g
+            transform={i ? 'translate(360 0) scale(-1 1)' : ''}
+            stroke={i ? 'var(--blue)' : 'var(--accent)'}
+            fill="var(--bg)"
+            stroke-width="2.5"
+          >
+            <path d="M27 154V143H78V154ZM44 142L21 63L87 26L147 77L137 88L84 46L39 69L61 142Z" />
+            {[
+              [30, 66],
+              [85, 36],
+              [141, 83],
+              [52, 141],
+            ].map(([x, y]) => (
+              <circle cx={x} cy={y} r="9" />
+            ))}
+            <path d="M149 83H160V103H169M160 83V67H169" fill="none" />
+          </g>
+        ))}
+        <rect
+          x="168"
+          y="73"
+          width="24"
+          height="24"
+          rx="3"
+          fill="var(--accent)"
+          transform="rotate(12 180 85)"
+        />
+      </svg>
+    </header>
+    <nav aria-label="专栏目录">
+      {['备赛路线', 'AI 基础', '动作分块', 'Python 练习', '自测'].map((t, i) => (
+        <a href={'#s' + i}>
+          0{i + 1}　{t}
+        </a>
+      ))}
+    </nav>
+    <section id="s0">
+      <small>01　/　ROADMAP</small>
+      <h2>从一次示范到独立完成</h2>
+      <p>
+        建议按下面四个阶段推进。每次勾选前，先让队友用你的记录复现一遍。这里整理的是训练建议，比赛要求以当届规程为准。
+      </p>
+      <div class="grid2">
+        {steps.map(([title, body, goal], i) => (
+          <article>
+            <label>
+              <input type="checkbox" class="done" /> {title}
+            </label>
+            <p>{body}</p>
+            <p class="goal">{goal}</p>
+          </article>
+        ))}
+      </div>
+      <output id="progress"></output>
+    </section>
+    <section id="s1">
+      <small>02　/　AI BASICS</small>
+      <h2>模型怎样从示范里学习？</h2>
+      <p>
+        把一轮完整任务叫作一个回合（Episode）。每一帧里，图像和关节状态组成观测，操作者发出的指令是动作。行为克隆把示范当作监督信号，学习从观测预测动作的函数，也就是策略（Policy）。推理时，策略的动作又会改变下一帧看到的世界，小误差可能逐步累积。
+      </p>
+      <article>
+        <h3>实验一　调节预测值，让误差变小</h3>
+        <p>
+          同一条件下，三次示范的夹爪开度分别为 20、30 和 70
+          mm。假设模型只能输出一个常数，试着找到让平均平方误差最小的位置。
+        </p>
+        <label for="pred">
+          预测开度 <b id="mm"></b>
+        </label>
+        <input id="pred" type="range" min="0" max="90" value="65" />
+        <div id="bars"></div>
+        <output id="loss"></output>
+        <details>
+          <summary>为什么两个指标的最低点不同？</summary>
+          <p>
+            平均平方误差 MSE 把每个差值平方后取平均，大偏差的影响更大，最低点是均值 40。平均绝对误差 MAE
+            对应中位数 30。真实任务中，若两种抓法都可行，取平均却可能抓空。这里仅用常数模型说明损失函数。
+          </p>
+        </details>
+      </article>
+      <p>
+        训练时，一个 batch 包含多个样本。优化器根据损失的梯度更新参数，学习率控制每次调整的幅度。一个 epoch
+        表示遍历一遍训练集。验证集用来选择模型，最后保留的测试集用来评估泛化。损失下降还需要用实际任务成功率检验。
+      </p>
+    </section>
+    <section id="s2">
+      <small>03　/　ACTION CHUNKING</small>
+      <h2>一次预测多少步？</h2>
+      <p>
+        ACT 用 Transformer
+        结合多路图像和机器人状态，一次预测一段动作。相邻预测块可以重叠，对同一时刻的多个预测加权融合称为时间集成。下图用一条合成轨迹演示取窗口的过程。
+      </p>
+      <article>
+        <h3>实验二　沿时间轴移动观察点</h3>
+        <svg id="curve" viewBox="0 0 600 135" aria-label="四十八帧示意轨迹，青色为当前动作块"></svg>
+        <div class="grid2">
+          <label>
+            当前帧 t　<b id="tv"></b>
+            <input type="range" id="time" min="0" max="47" value="12" />
+          </label>
+          <label>
+            块长 K　<b id="kv"></b>
+            <input type="range" id="chunk" min="1" max="24" value="14" />
+          </label>
+        </div>
+        <output id="window"></output>
+        <p>
+          把 t
+          移到末尾试试。训练时可以跳过不完整的窗口，或填充后用掩码排除无效位置。不要接上下一回合的动作。
+        </p>
+      </article>
+      <details>
+        <summary>ACT、Diffusion Policy 和 π₀ 怎么选？</summary>
+        <p>
+          先用 ACT
+          检查数据、训练和回放流程。若同一起点存在多条不同可行路径，可再比较通过迭代去噪生成动作序列的
+          Diffusion Policy，并测量推理延迟。π₀
+          属于视觉语言动作模型，能结合语言指令，需要额外核对预训练权重、硬件和输入适配。比较时固定任务、数据和测试起点。
+        </p>
+      </details>
+    </section>
+    <section id="s3">
+      <small>04　/　PYTHON LAB</small>
+      <h2>用 Python 处理示范数据</h2>
+      <p>
+        从列表、循环和条件判断开始。选择题目，修改函数，再运行测试。代码通过浏览器本地的 Skulpt 执行，支持
+        Python 3 的常用语法子集，无需安装环境。
+      </p>
+      <article id="lab" data-worker={url('/naict/runner.js')}>
+        <select id="task" aria-label="编程题目"></select>
+        <p id="prompt"></p>
+        <pre id="example"></pre>
+        <textarea spellcheck="false" id="editor" aria-label="Python 编辑器" rows="8"></textarea>
+        <div class="row">
+          <button id="run">▶ 运行测试</button>
+          <button id="reset">重置本题</button>
+          <span id="passed"></span>
+        </div>
+        <pre id="result" aria-live="polite"></pre>
+        <details id="answer">
+          <summary>查看参考解法</summary>
+          <pre id="solution"></pre>
+        </details>
+      </article>
+    </section>
+    <section id="s4">
+      <small>05　/　CHECKPOINT</small>
+      <h2>你会先查哪里？</h2>
+      {quiz.map(([q, a, b, correct, why], i) => (
+        <article class="quiz" data-correct={correct}>
+          <h3>
+            {i + 1}. {q}
+          </h3>
+          <div class="row">
+            <button>{a}</button>
+            <button>{b}</button>
+          </div>
+          <p hidden>{why}</p>
+        </article>
+      ))}
+      <output id="score" aria-live="polite"></output>
+    </section>
+    <footer>
+      <h3>资料与延伸阅读</h3>
+      <p>
+        按高中组 README 的材料分类整理。单臂标定、采集和推理参考《LeRobot培训教程》第 30–53
+        页，双臂映射、回放和训练参考《LeRobot-Aloha培训课程》第 42–68
+        页。云端存储、离线权重和训练日志参考《仪电智算云 Aloha 离线训练 CLI》第 10–24、28–34
+        页。练习均使用教学示例数据。
+      </p>
+      <a href="https://huggingface.co/docs/lerobot/act">LeRobot ACT 文档 ↗</a>{' '}
+      <a href="https://github.com/tonyzhaozh/act">ACT 原始实现 ↗</a>{' '}
+      <a href="https://github.com/skulpt/skulpt">Skulpt ↗</a>
+    </footer>
+  </div>
+</Site>
+<script src="../scripts/naict.js"></script>
+<style>
+  .study {
+    max-width: 1050px;
+    padding-block: 55px 90px;
+    line-height: 1.8;
+  }
+  header,
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+  header {
+    grid-template-columns: 1.45fr 1fr;
+    margin-bottom: 35px;
+  }
+  h1,
+  h2,
+  h3,
+  label {
+    font-weight: 650;
+    line-height: 1.45;
+  }
+  h1 {
+    font-size: clamp(2rem, 4vw, 3.65rem);
+    margin-top: 12px;
+    letter-spacing: -0.04em;
+  }
+  em,
+  b,
+  small,
+  output,
+  a:hover,
+  summary {
+    color: var(--accent);
+    font-style: normal;
+  }
+  small,
+  output,
+  pre,
+  textarea {
+    font-family: var(--font-mono);
+  }
+  small {
+    letter-spacing: 0.12em;
+  }
+  p {
+    color: var(--secondary);
+    margin: 14px 0;
+  }
+  nav,
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+  }
+  nav {
+    border-block: 1px solid var(--border);
+    padding-block: 15px;
+    justify-content: space-between;
+    font-size: 0.92rem;
+  }
+  section,
+  footer {
+    margin-top: 58px;
+    scroll-margin-top: 100px;
+  }
+  h2 {
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    margin: 8px 0 15px;
+  }
+  h3,
+  label {
+    font-size: 1.1rem;
+  }
+  article {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 14px;
+    padding: clamp(16px, 3vw, 30px);
+    margin: 14px 0;
+    min-width: 0;
+  }
+  .grid2 {
+    align-items: stretch;
+  }
+  .grid2 article {
+    margin: 0;
+  }
+  .goal {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    color: var(--muted);
+    margin-bottom: 0;
+  }
+  input {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  input[type='range'],
+  textarea,
+  svg {
+    display: block;
+    width: 100%;
+  }
+  input[type='range'] {
+    margin: 15px 0;
+  }
+  summary,
+  button,
+  select {
+    cursor: pointer;
+  }
+  details,
+  output,
+  .row {
+    display: block;
+    margin-top: 15px;
+  }
+  .row {
+    display: flex;
+  }
+  textarea,
+  pre,
+  button,
+  select {
+    background: var(--raised);
+    border-radius: 8px;
+    padding: 10px 14px;
+    max-width: 100%;
+    border: 1px solid var(--border);
+  }
+  textarea,
+  pre {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    overflow: auto;
+    margin-block: 12px;
+    tab-size: 4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  textarea {
+    background: var(--bg);
+    resize: vertical;
+  }
+  button:hover,
+  button[aria-pressed='true'] {
+    border-color: var(--accent);
+  }
+  #run {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 650;
+  }
+  #result:empty {
+    display: none;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    color: var(--muted);
+  }
+  @media (max-width: 760px) {
+    header,
+    .grid2 {
+      grid-template-columns: 1fr;
+    }
+    header svg {
+      width: 70%;
+      margin: auto;
+    }
+    .study {
+      padding-top: 32px;
+    }
+    nav {
+      justify-content: flex-start;
+    }
+    nav a {
+      font-size: 0.83rem;
+    }
+  }
+</style>

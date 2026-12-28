@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080c14" />
+    <meta
+      name="description"
+      content="用原生 Canvas 拖动控制点，绘制折线与 Catmull–Rom 曲线，按弧长播放并导出 JSON。"
+    />
+    <meta property="og:title" content="轨迹编辑器" />
+    <meta property="og:type" content="website" />
+    <meta property="og:description" content="交互式绘制曲线，观察匀速播放的轨迹。" />
+    <title>轨迹编辑器 · Trajectory</title>
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./script.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="../" id="back" aria-label="返回独立应用"><span aria-hidden="true">←</span> 独立应用</a>
+      <span class="signature">TRAJECTORY</span>
+    </header>
+    <main data-pagefind-body data-pagefind-meta="type:应用">
+      <div class="heading">
+        <div>
+          <h1 data-pagefind-meta="title">轨迹编辑器</h1>
+          <p data-pagefind-meta="description">移动控制点，比较不同插值方式下的路径与运动。</p>
+        </div>
+        <button id="export">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></svg
+          >导出 JSON
+        </button>
+      </div>
+      <div class="workspace">
+        <section class="viewer" aria-label="轨迹画布">
+          <canvas
+            id="board"
+            width="960"
+            height="540"
+            tabindex="0"
+            aria-label="轨迹编辑画布，点击空白区域添加控制点，拖动控制点修改轨迹"
+            aria-describedby="instructions"
+            >请在支持 Canvas 的浏览器中打开。</canvas
+          >
+          <div class="transport">
+            <button class="primary" id="play">播放</button>
+            <input id="progress" aria-label="播放进度" type="range" min="0" max="1000" value="0" />
+            <output id="percentage" for="progress">0%</output>
+            <select id="speed" aria-label="播放速度">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </section>
+        <aside aria-label="轨迹参数">
+          <div class="group">
+            <h2>插值方式</h2>
+            <div class="segmented" role="group" aria-label="插值方式">
+              <button data-curve="spline" aria-pressed="true">平滑曲线</button>
+              <button data-curve="linear" aria-pressed="false">折线</button>
+            </div>
+            <p id="method">Catmull–Rom 样条</p>
+          </div>
+          <div class="group">
+            <div class="row">
+              <h2>控制点</h2>
+              <select id="selected" aria-label="选择控制点"></select>
+            </div>
+            <div class="coords">
+              <label>X <input id="pos-x" type="number" min="0" max="100" step="0.1" /></label>
+              <label>Y <input id="pos-y" type="number" min="0" max="60" step="0.1" /></label>
+            </div>
+            <div class="actions">
+              <button id="insert">添加点</button><button id="remove">删除点</button>
+            </div>
+          </div>
+          <dl class="group">
+            <div>
+              <dt>控制点数</dt>
+              <dd id="count">6</dd>
+            </div>
+            <div>
+              <dt>路径长度</dt>
+              <dd id="length">—</dd>
+            </div>
+          </dl>
+          <button class="reset" id="reset">恢复初始轨迹</button>
+        </aside>
+      </div>
+      <div class="help" id="instructions">
+        <h2>操作说明</h2>
+        <p>
+          点击画布空白处追加控制点，拖动圆点调整位置。也可以从右侧选择点，输入坐标或点击“添加点”在相邻点之间插入。最多支持
+          24 个控制点。
+        </p>
+        <p>
+          画布获得焦点时，方向键微调当前点，按住 Shift 加快调整，Delete 删除点。坐标范围为 X ∈ [0, 100]，Y ∈
+          [0, 60]。播放时按采样弧长匀速移动。
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

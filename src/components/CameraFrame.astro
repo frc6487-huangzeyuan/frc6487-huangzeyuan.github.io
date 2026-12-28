@@ -1,0 +1,105 @@
+---
+const lines = Array.from({ length: 11 }, (_, i) => i * 40 + 24);
+---
+
+<figure class="frame-lab">
+  <figcaption>坐标实验 · 手腕始终在世界坐标 +10 cm</figcaption>
+  <svg viewBox="0 0 448 160" role="img" aria-label="相机向右移动时，同一只静止的手在相机坐标中向左移动">
+    <g stroke="var(--border)">
+      {lines.map((x) => (
+        <line x1={x} x2={x} y1="18" y2="147" stroke-dasharray="3 4" />
+      ))}
+      <path d="M24 47H424 M24 124H424" />
+    </g>
+    <g fill="var(--secondary)" font-size="14">
+      <text x="24" y="22">
+        世界坐标
+      </text>
+      <text x="24" y="97">
+        相机坐标
+      </text>
+      <text x="224" y="67" text-anchor="middle">
+        0
+      </text>
+      <text x="224" y="147" text-anchor="middle">
+        0
+      </text>
+    </g>
+    <path d="M224 39V55M224 116V132" stroke="var(--muted)" stroke-width="2" />
+    <g id="camera-origin" transform="translate(256 47)" fill="var(--blue)">
+      <rect x="-8" y="-22" width="16" height="13" rx="2" />
+      <path d="M9 -18L15 -22V-9L9 -12Z M-3 -8L0 -4L3 -8Z" />
+      <text y="-27" font-size="14" text-anchor="middle">
+        相机
+      </text>
+    </g>
+    <g fill="var(--accent)">
+      <circle cx="304" cy="47" r="6" />
+      <text x="304" y="68" text-anchor="middle" font-size="13">
+        手腕
+      </text>
+      <g id="wrist-projection" transform="translate(272 124)">
+        <circle r="6" />
+        <text y="-14" font-size="13" text-anchor="middle">
+          手腕
+        </text>
+      </g>
+    </g>
+  </svg>
+  <label>
+    相机横移 <b id="camera-cm">4 cm</b>
+    <input type="range" min="-10" max="15" value="4" id="camera-x" />
+  </label>
+  <output id="wrist-cm">手腕相对相机为 +6 cm</output>
+</figure>
+<script>
+  const slider = document.querySelector<HTMLInputElement>('#camera-x')!;
+  function drawFrame() {
+    const x = slider.valueAsNumber;
+    const relative = 10 - x;
+    document
+      .getElementById('camera-origin')!
+      .setAttribute('transform', 'translate(' + (224 + x * 8) + ' 47)');
+    document
+      .getElementById('wrist-projection')!
+      .setAttribute('transform', 'translate(' + (224 + relative * 8) + ' 124)');
+    document.getElementById('camera-cm')!.textContent = x + ' cm';
+    document.getElementById('wrist-cm')!.textContent =
+      '手腕相对相机为 ' + (relative > 0 ? '+' : '') + relative + ' cm';
+  }
+  slider.addEventListener('input', drawFrame);
+  drawFrame();
+</script>
+<style>
+  figure {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: clamp(12px, 3vw, 24px);
+    font-size: 0.93rem;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    margin: 16px auto;
+    max-width: 590px;
+  }
+  b {
+    color: var(--blue);
+    float: right;
+  }
+  input,
+  output {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+  }
+  output {
+    color: var(--accent);
+  }
+  @media (scripting: none) {
+    label {
+      display: none;
+    }
+  }
+</style>

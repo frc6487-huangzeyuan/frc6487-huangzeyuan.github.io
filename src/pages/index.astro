@@ -18,9 +18,14 @@ const featured = projects.filter((p) => p.featured);
 <Site type="首页">
   <Hero />
   <div class="wrap">
-    <a class="camp" href={url('/naict/')}>
-      <strong>NAiCT 备赛专栏</strong> 从 Python 到双臂模仿学习 <span>进入实验室 ↗</span>
-    </a>
+    <div class="camp">
+      <a href={url('/naict/')}>
+        <strong>NAiCT 备赛专栏</strong>
+      </a>
+      <span>从 Python 到双臂模仿学习</span>
+      <a href={url('/naict/#models')}>模型与推理 ↗</a>
+      <a href={url('/naict/#papers')}>论文笔记 ↗</a>
+    </div>
     <section class="featured" id="featured" data-pagefind-ignore>
       <SectionHeading title="精选项目" label="Selected Projects" more="全部项目" path="/projects/" />
       <div class="grid gap-x-6 gap-y-10 md:grid-cols-3">
@@ -86,12 +91,20 @@ const featured = projects.filter((p) => p.featured);
     border-radius: 12px;
     color: var(--secondary);
   }
-  .camp strong,
-  .camp span {
+  .camp a {
     color: var(--accent);
   }
+  .camp a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
   .camp span {
-    margin-left: auto;
+    margin-right: auto;
+  }
+  @media (max-width: 680px) {
+    .camp span {
+      width: 100%;
+    }
   }
   .camp:hover {
     border-color: var(--accent);

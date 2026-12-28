@@ -182,6 +182,30 @@ const tasks = [
       ['[1, 2], 1', '[[1], [2]]'],
     ],
   ],
+  [
+    'Diffusion 的执行窗口',
+    'execute(window, obs_steps, action_steps)',
+    '预测窗口的第 0 项对齐最早一帧观测。当前帧位于下标 obs_steps − 1。请从当前帧起取出 action_steps 个动作。两个步数都是正整数，窗口不足时返回空列表。',
+    'start = obs_steps - 1\n    stop = start + action_steps\n    if stop > len(window):\n        return []\n    return window[start:stop]',
+    [
+      ['[19, 20, 21, 22], 2, 2', '[20, 21]'],
+      ['[3, 4, 5], 1, 3', '[3, 4, 5]'],
+      ['[7, 8, 9], 3, 2', '[]'],
+    ],
+  ],
+  [
+    'RTC 队列缺口',
+    'gap(delay_ms, fps, remaining)',
+    '计算等待新块期间缺少几个动作周期。先将延迟毫秒数乘以频率，再除以 1000 并向上取整，最后减去旧队列余量，结果最小为 0。输入均为非负整数，fps 大于 0。提示：整数向上取整可以先加 999 再用 // 1000。',
+    'ticks = (delay_ms * fps + 999) // 1000\n    return max(0, ticks - remaining)',
+    [
+      ['180, 20, 2', '2'],
+      ['200, 20, 4', '0'],
+      ['201, 20, 4', '1'],
+      ['110, 30, 1', '3'],
+      ['0, 20, 3', '0'],
+    ],
+  ],
 ];
 const task = el('task'),
   ed = el('editor'),
@@ -203,12 +227,21 @@ function show(reset = false) {
   count();
 }
 task.onchange = () => show();
+function openExercise() {
+  const index = { '#exercise-window': 6, '#exercise-delay': 7 }[location.hash];
+  if (index !== undefined && !run.disabled) {
+    task.selectedIndex = index;
+    show();
+  }
+}
+window.addEventListener('hashchange', openExercise);
 el('reset').onclick = () => {
   show(true);
   save('code' + task.value, null);
 };
 ed.oninput = () => save('code' + task.value, ed.value);
 show();
+openExercise();
 run.onclick = () => {
   const [, sig, , , cases] = tasks[task.value],
     name = sig.split('(')[0];

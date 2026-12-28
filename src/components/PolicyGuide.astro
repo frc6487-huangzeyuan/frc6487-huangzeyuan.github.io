@@ -1,0 +1,627 @@
+---
+import { policies, alohaSource } from '@/data/naict';
+import { getPosts, postLink } from '@/utils/blog';
+import { url } from '@/utils/paths';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+
+const notes = (await getPosts()).filter(
+  (post) => post.data.category === '论文笔记' && post.data.tags.includes('NAiCT'),
+);
+const openings = [30, 24, 6];
+---
+
+<section id="models">
+  <small>04　/　POLICIES</small>
+  <h2>同一项抓放任务，该选什么模型？</h2>
+  <p>
+    先看示范里变化的是什么。抓取路线、底盘档位、语言指令和机器人结构，分别对应不同的学习难点。展开任意两行，可以对照训练目标与推理过程。
+  </p>
+  <div class="policies">
+    {policies.map((policy) => (
+      <details id={policy.id} open={policy.id === 'am_act'}>
+        <summary>
+          <span class="model-name">
+            {policy.name} <code>{policy.id}</code>
+          </span>
+          <span class="scene">{policy.scene}</span>
+          <span class="mode">{policy.mode}</span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </summary>
+        <div class="body">
+          <div class="pair">
+            <div>
+              <h3>训练时学什么</h3>
+              <p>{policy.training}</p>
+            </div>
+            <div>
+              <h3>推理时怎么算</h3>
+              <p>{policy.inference}</p>
+            </div>
+          </div>
+          <p class="check">
+            <strong>备赛检查　</strong>
+            {policy.check}
+          </p>
+          <div class="links">
+            <a href={policy.source}>{policy.label} ↗</a>
+            <a href={alohaSource + 'src/lerobot/policies/' + policy.id + '/modeling_' + policy.id + '.py'}>
+              模型代码 ↗
+            </a>
+          </div>
+        </div>
+      </details>
+    ))}
+  </div>
+  <p class="note">
+    这里的推理支持范围以{' '}
+    <a href={alohaSource + 'examples/alohamini/evaluate_bi.py#L130-L161'}>
+      AlohaMini 双臂评估入口 · ab4462b7
+    </a>{' '}
+    和对应的模型实现为准。AM-ACT 是 ACT 的工程扩展，代码中的类名为
+    AMACTPolicy。选型建议来自任务特征，各模型的实机表现还需在相同条件下比较。
+  </p>
+</section>
+
+<section id="inference">
+  <small>05　/　INFERENCE</small>
+  <h2>预测了 16 步，就要连续执行 16 步吗？</h2>
+  <p>
+    假设模型一次给出 16 步，程序只把前 4 步放入队列。按 20 Hz 执行，理想情况下每 50 ms 取一个动作，每 200 ms
+    才生成一块。此时策略每秒取 20 个动作，模型只需生成约 5 块。实际节奏还取决于计算和通信耗时。
+  </p>
+  <div class="concepts">
+    <div>
+      <code>sync</code>
+      <h3>队列用完再算</h3>
+      <p>
+        同步引擎调用
+        select_action。普通队列模式下，有缓存就取下一步，队列空了才做新的预测。缩短执行段能更早用到新观测，也会让模型更忙。
+      </p>
+    </div>
+    <div>
+      <code>temporal ensemble</code>
+      <h3>合并同一时刻的预测</h3>
+      <p>
+        ACT 每步预测一个新块，对齐目标时刻后加权。这里要设 n_action_steps =
+        1。代价是更频繁的推理，以及快速开合时可能出现的滞后。
+      </p>
+    </div>
+    <div>
+      <code>rtc</code>
+      <h3>执行时准备下一块</h3>
+      <p>
+        后台利用剩余动作和预计延迟约束新块的开头，生成后跳过已过时的部分。这里 π₀ 和 π₀.₅
+        接入了这条链路。普通动作队列不会自动获得 RTC 能力。
+      </p>
+    </div>
+  </div>
+
+  <article id="ensemble">
+    <small>实验三　/　ACT</small>
+    <h3>夹爪为什么晚了一拍？</h3>
+    <p>
+      同一目标时刻，三次预测的夹爪开度分别为 30、24、6
+      mm。最后一次看到物体已到位，要求迅速合拢。拖动系数，观察旧预测对结果的影响。
+    </p>
+    <div class="ensemble-body">
+      <div class="history">
+        {['较早', '上一步', '最新'].map((name, i) => (
+          <div class="estimate" data-mm={openings[i]}>
+            <span>{name}</span>
+            <span class="track">
+              <span class="weight"></span>
+            </span>
+            <span>{openings[i]} mm</span>
+            <span class="percent"></span>
+          </div>
+        ))}
+      </div>
+      <div class="result">
+        <span>融合开度</span>
+        <strong id="opening">20.0 mm</strong>
+        <span>只取最新值　6 mm</span>
+      </div>
+    </div>
+    <label for="decay">
+      时间集成系数 m <b id="decay-value">0.00</b>
+    </label>
+    <input type="range" min="-1" max="1" step="0.01" value="0" id="decay" />
+    <div class="ends">
+      <span>最新预测权重大</span>
+      <span>等权</span>
+      <span>较早预测权重大</span>
+    </div>
+    <p class="note">
+      权重按 exp(−m × i) 计算后归一化，最早的预测编号为 0。m = 0 时等权平均。关闭集成要把
+      temporal_ensemble_coeff 设为 None。滑块扩大了系数范围，便于看清差别。
+    </p>
+    <a href={url('blog/act-timing/')}>读算法 2 与夹爪分维处理笔记 →</a>
+  </article>
+
+  <article id="rtc">
+    <small>实验四　/　RTC</small>
+    <h3>队列能撑到下一块算完吗？</h3>
+    <p>
+      把开始计算的时刻当作零点。图中每一格代表 50 ms，策略频率固定为 20 Hz。试着把队列缩短到 2
+      步，再把计算延迟调到 180 ms。
+    </p>
+    <div class="pair">
+      <label>
+        本次计算延迟 <b id="ms-value"></b>
+        <input type="range" id="latency" min="0" max="500" step="10" value="180" />
+      </label>
+      <label>
+        旧队列剩余动作 <b id="queue-value"></b>
+        <input type="range" id="queue" min="0" max="10" value="6" />
+      </label>
+    </div>
+    <div class="timeline" aria-hidden="true">
+      <div class="ticks">
+        {Array.from({ length: 12 }, (_, i) => (
+          <span>{i * 50}</span>
+        ))}
+      </div>
+      {['同步等待', '后台计算', 'RTC 执行'].map((name) => (
+        <div class="lane">
+          <span>{name}</span>
+          <div>
+            {Array.from({ length: 12 }, () => (
+              <i></i>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="key">
+      <span>
+        <i class="busy"></i>计算中
+      </span>
+      <span>
+        <i class="old"></i>旧动作
+      </span>
+      <span>
+        <i class="new"></i>新动作
+      </span>
+      <span>
+        <i class="gap"></i>无可用动作
+      </span>
+    </div>
+    <output id="timing"></output>
+    <p class="note">
+      教学估算取 ⌈延迟 ÷ 50 ms⌉，图中按整数周期对齐。同步行假定旧队列已经用完，RTC
+      行假定新块足够长。图中没有模拟首次启动、延迟波动或真实网络推理。
+    </p>
+    <div class="links">
+      <a href="#exercise-delay">用 Python 计算队列缺口 →</a>
+      <a href="https://arxiv.org/abs/2506.07339">RTC 原论文 ↗</a>
+    </div>
+  </article>
+  <details class="terms">
+    <summary>对照代码时，哪些参数最容易看错？</summary>
+    <dl>
+      <dt>policy.type / inference.type / strategy.type</dt>
+      <dd>
+        分别对应模型、推理引擎和执行流程。例如 lerobot-rollout 的 base 表示自主运行，episodic
+        管理分回合记录，dagger 允许人介入。双臂 evaluate_bi.py 则直接从检查点读取模型类型。
+      </dd>
+      <dt>chunk_size / n_action_steps / num_inference_steps</dt>
+      <dd>
+        分别看预测块长度、同步队列一次执行的步数和生成一个块的内部迭代次数。Diffusion 使用
+        horizon，窗口还包括与历史观测对齐的位置。
+      </dd>
+      <dt>queue_threshold / execution_horizon</dt>
+      <dd>
+        在这里的 RTC
+        实现中，前者用于判断何时启动下一次计算，后者参与约束重叠动作前缀的长度。它们都不能保证队列永远不会耗尽。
+      </dd>
+      <dt>interpolation_multiplier</dt>
+      <dd>
+        插值只增加相邻命令之间的中间值。按 20 Hz 取动作，设为 3，稳定后目标发送频率约为 60
+        Hz。模型不会因此多看两帧画面。
+      </dd>
+    </dl>
+    <div class="links">
+      <a href={alohaSource + 'src/lerobot/rollout/inference/rtc.py#L270-L324'}>RTC 队列与延迟 ↗</a>
+      <a href={alohaSource + 'src/lerobot/utils/action_interpolator.py'}>动作插值 ↗</a>
+    </div>
+  </details>
+</section>
+
+<section id="papers">
+  <small>06　/　PAPER NOTES</small>
+  <h2>近期论文学习笔记</h2>
+  <p>
+    从原文的算法、图表和对照实验出发，看看哪些结论能用在双臂任务上。文中的实验数字出自论文，交互例子用的是教学数据。
+  </p>
+  {notes.map((post, i) => (
+    <a class="paper" href={postLink(post)}>
+      <span class="number">0{i + 1}</span>
+      <div>
+        <h3>{post.data.title}</h3>
+        <p>{post.data.description}</p>
+      </div>
+      <ArrowUpRight size={21} aria-hidden="true" />
+    </a>
+  ))}
+</section>
+
+<script src="../scripts/policy-guide.ts"></script>
+
+<style>
+  section {
+    margin-top: 58px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  small,
+  code,
+  .number,
+  .percent,
+  .result strong,
+  .ticks,
+  b {
+    font-family: var(--font-mono);
+  }
+  h2 {
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    margin: 8px 0 15px;
+  }
+  h3 {
+    font-size: 1.12rem;
+    line-height: 1.55;
+  }
+  p,
+  dd {
+    color: var(--secondary);
+    margin: 12px 0;
+  }
+  small,
+  b,
+  dt,
+  .number,
+  .mode,
+  strong,
+  a {
+    color: var(--accent);
+  }
+  small {
+    letter-spacing: 0.11em;
+  }
+  .note,
+  .mode,
+  .ends,
+  .key,
+  code {
+    font-size: 0.88rem;
+  }
+  .note,
+  .ends,
+  .key,
+  code {
+    color: var(--muted);
+  }
+  .note a,
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .policies,
+  article,
+  .terms {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    margin: 20px 0;
+  }
+  .policies details + details,
+  .paper {
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .policies summary {
+    display: grid;
+    grid-template-columns: 1.1fr 2.05fr 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 17px 21px;
+    list-style: none;
+  }
+  .policies summary::-webkit-details-marker {
+    display: none;
+  }
+  .policies summary:hover,
+  .policies details[open] summary {
+    color: var(--accent);
+  }
+  details[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .model-name {
+    font-size: 1.12rem;
+    line-height: 1.35;
+  }
+  .model-name code {
+    display: block;
+    margin-top: 4px;
+    font-weight: 400;
+  }
+  .scene {
+    color: var(--secondary);
+    font-size: 0.96rem;
+    font-weight: 450;
+  }
+  .mode {
+    text-align: right;
+    font-weight: 500;
+  }
+  .body {
+    padding: 2px 21px 22px;
+  }
+  .pair,
+  .concepts,
+  .ensemble-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .body h3 {
+    font-size: 0.96rem;
+  }
+  .check {
+    padding: 14px 18px;
+    background: var(--soft);
+    border-radius: 9px;
+    margin-top: 4px;
+  }
+  .links,
+  .key,
+  .ends {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  .links,
+  .body p,
+  .concepts p {
+    font-size: 0.94rem;
+  }
+  .concepts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 24px;
+  }
+  .concepts > div {
+    padding-top: 12px;
+    border-top: 2px solid var(--accent);
+  }
+  .concepts > div:nth-child(2) {
+    border-color: var(--blue);
+  }
+  .concepts > div:last-child {
+    border-color: var(--violet);
+  }
+  .concepts h3,
+  article h3 {
+    margin-top: 7px;
+  }
+  article,
+  .terms {
+    padding: clamp(16px, 3vw, 28px);
+  }
+  article h3 {
+    font-size: 1.3rem;
+  }
+  .ensemble-body {
+    grid-template-columns: 1.65fr 1fr;
+    align-items: center;
+    margin: 24px 0;
+  }
+  .estimate {
+    display: grid;
+    grid-template-columns: 3.5em 1fr 4em 4.5em;
+    align-items: center;
+    gap: 9px;
+    margin: 10px 0;
+    font-size: 0.89rem;
+    color: var(--secondary);
+    text-align: right;
+  }
+  .estimate span:first-child {
+    text-align: left;
+  }
+  .track,
+  .weight {
+    display: block;
+    height: 9px;
+    background: var(--border);
+    border-radius: 5px;
+  }
+  .weight {
+    background: var(--blue);
+  }
+  .estimate:last-child .weight {
+    background: var(--accent);
+  }
+  .result {
+    display: grid;
+    text-align: center;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--soft);
+    font-size: 0.9rem;
+    color: var(--secondary);
+  }
+  .result strong {
+    font-size: 1.65rem;
+  }
+  label {
+    display: block;
+    font-weight: 550;
+  }
+  b {
+    float: right;
+    font-weight: 500;
+  }
+  input {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+  }
+  .ends {
+    justify-content: space-between;
+  }
+  .timeline {
+    font-size: 0.86rem;
+    margin: 16px 0;
+  }
+  .lane {
+    display: grid;
+    grid-template-columns: 5.5em 1fr;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .ticks,
+  .lane > div {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 4px;
+  }
+  .ticks {
+    margin-left: 5.5em;
+    color: var(--muted);
+  }
+  .ticks span {
+    font-size: 0.79em;
+    white-space: nowrap;
+  }
+  .lane i,
+  .key i {
+    display: block;
+    background: var(--tile, var(--raised));
+    height: 23px;
+    border-radius: 3px;
+  }
+  .key i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+  }
+  i.busy {
+    --tile: var(--violet);
+  }
+  i.old {
+    --tile: var(--blue);
+  }
+  i.new {
+    --tile: var(--accent);
+  }
+  i.gap {
+    --tile: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 5px);
+    border: 1px solid var(--muted);
+  }
+  output {
+    display: block;
+    color: var(--accent);
+    margin-top: 16px;
+    font-weight: 550;
+  }
+  dt {
+    font: 500 0.93rem/1.7 var(--font-mono);
+    margin-top: 16px;
+  }
+  dd {
+    margin-top: 5px;
+  }
+  .paper {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+    padding: 22px 0;
+    align-items: baseline;
+    color: var(--text);
+  }
+  .paper:hover {
+    text-decoration: none;
+  }
+  .paper:hover h3,
+  .paper :global(svg) {
+    color: var(--accent);
+  }
+  .paper p {
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+  }
+  @media (max-width: 800px) {
+    .pair,
+    .concepts,
+    .ensemble-body {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .policies summary {
+      grid-template-columns: 1fr auto auto;
+      gap: 7px 10px;
+      padding: 16px;
+    }
+    .scene {
+      grid-area: 2/1/3/-1;
+    }
+    .mode {
+      font-size: 0.81rem;
+    }
+    .body {
+      padding: 0 16px 18px;
+    }
+    .model-name {
+      font-size: 1rem;
+    }
+    .ticks {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .ticks span:nth-child(even) {
+      display: none;
+    }
+    .ticks,
+    .lane > div {
+      gap: 2px;
+    }
+    .paper {
+      gap: 12px;
+    }
+    .estimate {
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+  }
+  @media (max-width: 380px) {
+    .ends {
+      font-size: 0.72rem;
+      gap: 4px;
+    }
+    .mode {
+      font-size: 0.74rem;
+    }
+    .ticks span {
+      font-size: 0.65em;
+    }
+    .timeline {
+      font-size: 0.76rem;
+    }
+    .paper .number {
+      display: none;
+    }
+    .paper {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  @media (scripting: none) {
+    article {
+      display: none;
+    }
+  }
+</style>

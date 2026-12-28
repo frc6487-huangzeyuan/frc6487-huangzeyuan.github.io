@@ -1,0 +1,357 @@
+---
+import Site from '@/layouts/Site.astro';
+import { url } from '@/utils/paths';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+const pages = [
+  {
+    title: '数据与训练',
+    id: 'training',
+    intro:
+      '一个回合（Episode）是一次完整尝试。每个时刻，图像和状态构成观测，示范指令提供动作标签。行为克隆用这些配对样本学习策略。',
+    items: [
+      [
+        '01',
+        '帧率与采样间隔',
+        '\\Delta t=1/f,\\quad T=N/f',
+        'f 是每秒采样次数，N 个控制周期持续 T 秒。',
+        '20 Hz 每步 50 ms。10 个周期共 0.5 s，首末采样点相隔 0.45 s。',
+      ],
+      [
+        '02',
+        '动作块与张量形状',
+        'A\\in\\mathbb R^{B\\times K\\times D}',
+        'B 是一批样本数，K 是每块步数，D 是每步动作维度。',
+        '一批 4 个样本，每块 16 步，每步 7 维，共 448 个标量。',
+      ],
+      [
+        '03',
+        '标准化与还原',
+        'z=(x-\\mu)/\\sigma,\\quad x=\\mu+\\sigma z',
+        '按维度计算训练集均值 μ、标准差 σ。公式要求 σ > 0。',
+        'μ = 30，σ = 5，x = 40 时 z = 2。z = 0 对应原值 30。',
+      ],
+      [
+        '04',
+        '绝对误差与平方误差',
+        '\\mathrm{MAE}=\\tfrac1n\\sum_i |e_i|,\\quad \\mathrm{MSE}=\\tfrac1n\\sum_i e_i^2',
+        '误差 e 是预测减真值，n 只统计有效元素。MSE 对较大的偏差更敏感。',
+        '误差为 −2、4 mm，MAE 为 3 mm，MSE 为 10 mm²。',
+      ],
+      [
+        '05',
+        '分类与交叉熵',
+        'p_i=\\frac{e^{s_i}}{\\sum_j e^{s_j}},\\quad L=-\\ln p_y',
+        's 是类别分数，y 是正确类别。这里用无权重的单标签损失。',
+        'AM-ACT 正确档位概率从 0.5 升到 0.9，损失从 0.693 降至 0.105。',
+      ],
+      [
+        '06',
+        '梯度下降',
+        '\\theta_{t+1}=\\theta_t-\\eta\\nabla L(\\theta_t)',
+        'θ 为模型参数，η 是学习率。这里用普通梯度下降示意。',
+        '参数为 2，梯度为 3，学习率 0.1，更新后为 1.7。',
+      ],
+      [
+        '07',
+        '训练步数与轮数',
+        'E\\approx SB/M',
+        'S 次参数更新，每次使用 B 个样本，M 为数据集样本总数。',
+        '均匀采样、无梯度累积时，100 步 × 8 个样本 ÷ 400 ≈ 2 轮。',
+      ],
+      [
+        '08',
+        '成功率与泛化',
+        '\\mathrm{SR}=n_{\\rm success}/n_{\\rm trials}',
+        '先约定成功条件，按完整回合划分数据。验证集选模型，测试集做最终评估。',
+        '10 次里 8 次抓起但只有 6 次放稳。若任务是完成抓放，成功率为 60%。',
+      ],
+    ],
+  },
+  {
+    title: '动作生成与推理',
+    id: 'execution',
+    intro:
+      '模型生成一段动作，控制程序决定何时采用。预测长度、实际执行步数、生成内部迭代次数是三个不同的量。下面的数字均为教学示例。',
+    items: [
+      [
+        '09',
+        '同步队列',
+        'T_{\\rm exec}=N/f,\\quad f_{\\rm plan}\\approx f/N',
+        '每次取 N 步执行，动作频率为 f。忽略计算开销和等待。',
+        '每秒取 20 步，每次执行 4 步，理想情况下每秒生成 5 块。',
+      ],
+      [
+        '10',
+        'ACT 时间集成',
+        'a_t=\\frac{\\sum_i w_i\\hat a_t^{(i)}}{\\sum_i w_i},\\quad w_i=e^{-mi}',
+        '只融合对同一时刻的预测。最旧编号为 0，正 m 偏重旧预测。',
+        '30、24、6 mm 在 m = 0 时等权，得到 20 mm。关闭集成则另当别论。',
+      ],
+      [
+        '11',
+        'Diffusion 执行窗口',
+        'T_a\\le T_p-T_o+1',
+        '窗口长度为 Tₚ，观测占 Tₒ 步，执行 Tₐ 步。当前动作下标从 Tₒ − 1 开始。',
+        '预测 16 步，观察 2 步，取 6 步时 Python 切片为 window[1:7]。',
+      ],
+      [
+        '12',
+        '扩散加噪',
+        'A_k=\\sqrt{\\bar\\alpha_k}A+\\sqrt{1-\\bar\\alpha_k}\\epsilon',
+        'A 为示范动作，ε 为标准高斯噪声，ᾱ 为累积信号系数。',
+        '若系数为 0.64，信号乘 0.8、噪声乘 0.6。推理从噪声开始逐步去噪。',
+      ],
+      [
+        '13',
+        '流匹配与动作专家',
+        'x_s=(1-s)\\epsilon+sA,\\quad v=A-\\epsilon',
+        '用噪声到动作的直线训练路径举例。s 是生成时间，v 是这条路径的速度。',
+        '起点 −2，终点 6，s = 0.25 时位置是 0。推理时终点未知，由网络估计方向。',
+      ],
+      [
+        '14',
+        'RTC 延迟与缺口',
+        'd=\\lceil Lf/1000\\rceil,\\quad g=\\max(0,d-Q)',
+        'L 为毫秒延迟，Q 为剩余动作数。按整数周期估计缺口 g。',
+        '180 ms × 20 Hz ÷ 1000 向上取整为 4。若剩 2 步，缺口为 2 步。',
+      ],
+      [
+        '15',
+        '线性插值',
+        'a(u)=(1-u)a_0+ua_1',
+        'u 在 0 到 1 之间。插值增加命令密度，不增加模型得到的新观测。',
+        '从 3 到 9 分三段，先算步长 (9 − 3) ÷ 3 = 2，实际发 5、7、9。',
+      ],
+      [
+        '16',
+        '相机坐标转世界坐标',
+        'p_W=R_{WC}p_C+t_{WC}',
+        'R 和 t 分别为相机系到世界系的旋转和平移。坐标单位必须一致。',
+        '无旋转，相机位于世界 +12 cm，手腕相对相机 −2 cm，则手腕在世界 +10 cm。',
+      ],
+    ],
+  },
+];
+---
+
+<Site
+  title="NAiCT 基础概念与公式速查"
+  type="专栏"
+  description="用 16 个算例复习数据训练、ACT、扩散、流匹配、RTC 和坐标变换。"
+>
+  <div class="wrap sheet">
+    <nav>
+      <a href={url('naict/')}>← NAiCT 备赛专栏</a>
+      <a href="#training">数据与训练</a>
+      <a href="#execution">动作与推理</a>
+      <a href={url('naict/NAiCT-Cheat-Sheet.pdf')} download>下载 PDF ↓</a>
+      <button id="print">打印 / 存为 PDF</button>
+    </nav>
+    <h1 data-pagefind-meta="title">基础概念与公式速查</h1>
+    {pages.map((p, i) => (
+      <section id={p.id}>
+        <header>
+          <small>NAiCT　 /　 CHEAT SHEET　 0{i + 1} / 02</small>
+          <h2>{p.title}</h2>
+          <p>{p.intro}</p>
+        </header>
+        <div class="cards">
+          {p.items.map(([n, title, formula, body, example]) => (
+            <article>
+              <h3>
+                <b>{n}</b>
+                {title}
+              </h3>
+              <div class="formula" set:html={katex.renderToString(formula!, { throwOnError: true })} />
+              <p>{body}</p>
+              <p class="example">
+                <strong>例　</strong>
+                {example}
+              </p>
+            </article>
+          ))}
+        </div>
+        <footer>
+          NAiCT　·　{p.title}
+          <span>frc6487-huangzeyuan.github.io/naict/cheatsheet/</span>
+        </footer>
+      </section>
+    ))}
+  </div>
+</Site>
+<script>
+  document.getElementById('print')!.onclick = () => window.print();
+</script>
+<style>
+  .sheet {
+    max-width: 1100px;
+    padding-block: 42px 80px;
+  }
+  nav,
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+    color: var(--accent);
+  }
+  nav a:hover {
+    text-decoration: underline;
+  }
+  button {
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: 8px 14px;
+    border-radius: 8px;
+    margin-left: auto;
+  }
+  h1 {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    margin-top: 32px;
+  }
+  section {
+    margin-top: 40px;
+  }
+  small,
+  b,
+  strong {
+    color: var(--accent);
+    font: 600 0.85rem var(--font-mono);
+  }
+  h2 {
+    font-size: 1.6rem;
+    margin: 6px 0;
+  }
+  h3 {
+    font-size: 1.09rem;
+  }
+  b {
+    margin-right: 12px;
+  }
+  p {
+    color: var(--secondary);
+    line-height: 1.65;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 18px 0;
+  }
+  article {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .formula {
+    margin: 14px 0;
+    padding: 10px 6px;
+    text-align: center;
+    background: var(--soft);
+    border-radius: 7px;
+    overflow-x: auto;
+  }
+  .example {
+    font-size: 0.94em;
+    margin-top: 8px;
+  }
+  footer {
+    font-size: 0.78rem;
+    justify-content: space-between;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  @media screen and (max-width: 800px) {
+    .cards {
+      grid-template-columns: 1fr;
+    }
+    article {
+      padding: 14px;
+    }
+    .formula {
+      font-size: clamp(0.72rem, 3.5vw, 1rem);
+    }
+    button {
+      margin: 0;
+    }
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  @media print {
+    :global(:root) { color-scheme:light !important; }
+    :global(body > :not(main)) {
+      display: none !important;
+    }
+    :global(html),
+    :global(body),
+    :global(main) {
+      background: white !important;
+      display: block !important;
+      animation: none !important;
+      color: #172436 !important;
+    }
+    .sheet {
+      --accent: #036677;
+      --secondary: #263749;
+      --surface: white;
+      --border: #c2d3dc;
+      --soft: #edf6f8;
+      --muted: #516273;
+      margin: 0;
+      max-width: none;
+      width: auto;
+      padding: 0;
+      font-size: 10pt;
+      print-color-adjust: exact;
+    }
+    nav,
+    h1 {
+      display: none;
+    }
+    section {
+      margin: 0;
+      break-after: page;
+    }
+    section:last-child {
+      break-after: auto;
+    }
+    .cards {
+      gap: 3mm;
+      margin: 4mm 0;
+      grid-template-rows: repeat(4, 53mm);
+    }
+    article {
+      padding: 3mm;
+      break-inside: avoid;
+      border-radius: 2mm;
+    }
+    h2 {
+      font-size: 17pt;
+    }
+    h3 {
+      font-size: 11pt;
+    }
+    small,
+    b,
+    strong,
+    footer {
+      font-size: 8pt;
+    }
+    .formula {
+      font-size: 10pt;
+      padding: 1.5mm;
+      margin: 2mm 0;
+      overflow: visible;
+    }
+    p {
+      line-height: 1.5;
+    }
+    .example {
+      margin-top: 1.5mm;
+    }
+  }
+</style>

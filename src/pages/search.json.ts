@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { profile } from '@/data/profile';
 import { navigation } from '@/data/site';
+import { policies } from '@/data/naict';
 import { apps } from '@/data/apps';
 import { projects } from '@/data/projects';
 import { toolGroups } from '@/data/tools';
@@ -10,6 +11,12 @@ import { url } from '@/utils/paths';
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
   return Response.json([
+    {
+      title: '基础概念与公式速查',
+      type: '专栏',
+      url: url('naict/cheatsheet/'),
+      description: 'NAiCT Cheat Sheet · 数据与训练、动作生成与推理、16 个算例',
+    },
     ...posts.map((post) => ({
       title: post.data.title,
       type: '文章',
@@ -42,6 +49,25 @@ export const GET: APIRoute = async () => {
           content: g.name,
         })),
     ),
+    ...policies.map((policy) => ({
+      title: policy.name + ' · NAiCT',
+      type: '专栏',
+      url: url('naict/#' + policy.id),
+      description: policy.scene,
+      content: [
+        policy.id,
+        policy.id.replaceAll('_', ''),
+        policy.mode,
+        policy.training,
+        policy.inference,
+      ].join(' '),
+    })),
+    {
+      title: '推理策略与延迟实验',
+      type: '专栏',
+      url: url('naict/#inference'),
+      description: '同步队列、ACT 时间集成、RTC 与动作插值',
+    },
     ...navigation.map((n) => ({
       title: n.path === '/' ? profile.name : n.label,
       type: '页面',

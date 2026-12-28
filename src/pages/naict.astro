@@ -1,6 +1,17 @@
 ---
 import Site from '@/layouts/Site.astro';
+import PolicyGuide from '@/components/PolicyGuide.astro';
 import { url } from '@/utils/paths';
+const sections = [
+  ['s0', '备赛路线'],
+  ['s1', 'AI 基础'],
+  ['s2', '动作分块'],
+  ['models', '模型对比'],
+  ['inference', '推理策略'],
+  ['papers', '论文笔记'],
+  ['s3', 'Python 练习'],
+  ['s4', '自测'],
+];
 const steps = [
   [
     '读懂一次示范',
@@ -59,13 +70,41 @@ const quiz = [
     1,
     '小样本有随机波动。先配对起点、任务和成功定义，再增加重复次数。',
   ],
+  [
+    'AM-ACT 的分类头选出了“前进”档。加上时间集成后，最终输出还一定是原来的档位值吗？',
+    '不一定，平均会产生中间值',
+    '一定，分类结果不能改变',
+    0,
+    '分类头先把类别解码成数值，随后对不同预测做数值加权。若档位必须严格离散，需要单独核查后处理。',
+  ],
+  [
+    'Diffusion Policy 每次生成要去噪 16 轮，队列一次执行 6 步。什么时候重新规划？',
+    '执行 16 步后',
+    '执行 6 步后',
+    1,
+    '去噪轮数描述一次生成内部的计算。同步队列用完这 6 步后，下一次取动作才需要生成新块。',
+  ],
+  [
+    '策略以 20 Hz 取动作，生成新块需 180 ms。RTC 开始计算时旧队列仅剩 2 步，能覆盖等待期吗？',
+    '不能，按整周期估计还差 2 步',
+    '能，只要开启 RTC 就行',
+    0,
+    '一个周期为 50 ms。180 ms 向上取整占 4 个周期，旧队列只能覆盖前 2 个。RTC 仍然受延迟和队列余量限制。',
+  ],
+  [
+    '如何判断 π₀.₅ 是否根据指令选杯子，而非一直抓左边的杯子？',
+    '把红杯固定在左边，只测试“拿红杯”',
+    '交叉交换杯子位置和指令，分别记录选对与抓稳',
+    1,
+    '同时改变目标颜色和位置的组合，可以区分语言选择、位置偏好与夹取失败。每种组合都应重复试验。',
+  ],
 ];
 ---
 
 <Site
   title="NAiCT 备赛专栏"
   type="专栏"
-  description="高中组 LeRobot 与 Aloha 双臂模仿学习路线，含动作分块、损失函数与 Python 编程实验。"
+  description="高中组 AlohaMini 备赛笔记。对照 ACT、AM-ACT、Diffusion Policy、π₀.₅ 等模型，动手理解时间集成、RTC 和 Python 数据处理，阅读原论文与代码。"
 >
   <div class="wrap study">
     <header>
@@ -74,7 +113,9 @@ const quiz = [
         <h1 data-pagefind-meta="title">
           <em>NAiCT</em> 备赛专栏
         </h1>
-        <p>让机械臂学会一次抓放，需要给模型看什么？从一段示范出发，拆开数据、训练和评估的每一步。</p>
+        <p>
+          让机械臂学会一次抓放，需要给模型看什么？从一段示范出发，对照六种策略模型，在交互实验和原论文里找答案。
+        </p>
       </div>
       <svg viewBox="0 0 360 185" role="img" aria-label="双臂交接方块的示意图">
         <defs>
@@ -115,22 +156,26 @@ const quiz = [
       </svg>
     </header>
     <nav aria-label="专栏目录">
-      {['备赛路线', 'AI 基础', '动作分块', 'Python 练习', '自测'].map((t, i) => (
-        <a href={'#s' + i}>
-          0{i + 1}　{t}
+      {sections.map(([id, t], i) => (
+        <a href={'#' + id}>
+          <span>0{i + 1}</span> {t}
         </a>
       ))}
     </nav>
+    <a class="sheet-link" href={url('naict/cheatsheet/')}>
+      <strong>基础概念与公式速查 ↗</strong>
+      <span>16 个算例 · 可打印 A4 双页</span>
+    </a>
     <section id="s0">
       <small>01　/　ROADMAP</small>
       <h2>从一次示范到独立完成</h2>
       <p>
-        高中组建议先读《LeRobot-Aloha培训课程》，弄清双臂如何接收指令、采集示范和执行策略。再读《LeRobot培训教程》，用单臂任务练习数据管理与评估。最后读《仪电智算云 Aloha 离线训练 CLI》，练习提交训练、查看日志和取回模型。
+        高中组建议先读《LeRobot-Aloha培训课程》，弄清双臂如何接收指令、采集示范和执行策略。再读《LeRobot培训教程》，用单臂任务练习数据管理与评估。最后读《仪电智算云
+        Aloha 离线训练 CLI》，练习提交训练、查看日志和取回模型。
       </p>
-      <p>每完成一项，先让队友用你的记录复现一遍。以下是学习建议，比赛要求以当届规程为准。
-      </p>
+      <p>每完成一项，先让队友用你的记录复现一遍。以下是学习建议，比赛要求以当届规程为准。</p>
       <div class="grid2">
-        {steps.map(([title, body, goal], i) => (
+        {steps.map(([title, body, goal]) => (
           <article>
             <label>
               <input type="checkbox" class="done" /> {title}
@@ -199,24 +244,19 @@ const quiz = [
           移到末尾试试。训练时可以跳过不完整的窗口，或填充后用掩码排除无效位置。不要接上下一回合的动作。
         </p>
       </article>
-      <details>
-        <summary>ACT、Diffusion Policy 和 π₀ 怎么选？</summary>
-        <p>
-          先用 ACT
-          检查数据、训练和回放流程。若同一起点存在多条不同可行路径，可再比较通过迭代去噪生成动作序列的
-          Diffusion Policy，并测量推理延迟。π₀
-          属于视觉语言动作模型，能结合语言指令，需要额外核对预训练权重、硬件和输入适配。比较时固定任务、数据和测试起点。
-        </p>
-      </details>
     </section>
+    <PolicyGuide />
     <section id="s3">
-      <small>04　/　PYTHON LAB</small>
+      <small>07　/　PYTHON LAB</small>
       <h2>用 Python 处理示范数据</h2>
       <p>
         从列表、循环和条件判断开始。选择题目，修改函数，再运行测试。代码通过浏览器本地的 Skulpt 执行，支持
-        Python 3 的常用语法子集，无需安装环境。
+        Python 3 的常用语法子集，无需安装环境。最后两题可以用来检验你对 Diffusion 动作窗口与 RTC
+        延迟的理解。
       </p>
       <article id="lab" data-worker={url('/naict/runner.js')}>
+        <span id="exercise-window"></span>
+        <span id="exercise-delay"></span>
         <select id="task" aria-label="编程题目"></select>
         <p id="prompt"></p>
         <pre id="example"></pre>
@@ -234,7 +274,7 @@ const quiz = [
       </article>
     </section>
     <section id="s4">
-      <small>05　/　CHECKPOINT</small>
+      <small>08　/　CHECKPOINT</small>
       <h2>你会先查哪里？</h2>
       {quiz.map(([q, a, b, correct, why], i) => (
         <article class="quiz" data-correct={correct}>
@@ -266,6 +306,25 @@ const quiz = [
 </Site>
 <script src="../scripts/naict.js"></script>
 <style>
+  .sheet-link {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    background: var(--soft);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 14px 20px;
+    border-radius: 10px;
+    margin-top: 16px;
+  }
+  .sheet-link:hover {
+    border-color: var(--accent);
+  }
+  .sheet-link span {
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
   .study {
     max-width: 1050px;
     padding-block: 55px 90px;
@@ -316,7 +375,6 @@ const quiz = [
     color: var(--secondary);
     margin: 14px 0;
   }
-  nav,
   .row {
     display: flex;
     flex-wrap: wrap;
@@ -324,15 +382,25 @@ const quiz = [
     align-items: center;
   }
   nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px 12px;
     border-block: 1px solid var(--border);
-    padding-block: 15px;
-    justify-content: space-between;
+    padding-block: 12px;
     font-size: 0.92rem;
+  }
+  nav a {
+    padding: 8px 0;
+  }
+  nav span {
+    color: var(--accent);
+    font: 500 0.82rem var(--font-mono);
+    margin-right: 8px;
   }
   section,
   footer {
     margin-top: 58px;
-    scroll-margin-top: 100px;
+    scroll-margin-top: 4px;
   }
   h2 {
     font-size: clamp(1.45rem, 3vw, 2rem);
@@ -449,11 +517,10 @@ const quiz = [
       padding-top: 32px;
     }
     nav {
-      justify-content: flex-start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     nav a {
       font-size: 0.83rem;
     }
   }
 </style>
-

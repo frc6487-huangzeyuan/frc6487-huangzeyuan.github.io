@@ -294,4 +294,10 @@ git push origin main
 
 ## NAiCT 备赛专栏
 
-访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、损失函数与动作分块实验、六道 Python 编程题和五道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。
+[基础概念与公式速查](https://frc6487-huangzeyuan.github.io/naict/cheatsheet/) 提供 16 个算例和两页 A4 打印布局。
+
+访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、六种模型对比、四个专栏实验、八道 Python 编程题和九道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。
+
+- [模型对比](https://frc6487-huangzeyuan.github.io/naict/#models) 的数据在 `src/data/naict.ts`，能力以注明的 AlohaMini 代码版本为准。
+- [推理策略](https://frc6487-huangzeyuan.github.io/naict/#inference) 提供时间集成与延迟演示。实验使用手算示例，浏览器不会加载机器人权重。
+- [论文笔记](https://frc6487-huangzeyuan.github.io/naict/#papers) 从博客中选取分类为“论文笔记”且含 NAiCT 标签的已发布文章。正文在 `src/content/blog/`，手部重建笔记另含交互坐标示意图。

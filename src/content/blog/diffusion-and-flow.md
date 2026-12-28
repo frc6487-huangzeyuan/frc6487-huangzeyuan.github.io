@@ -10,6 +10,11 @@ tags: ["NAiCT", "Diffusion Policy", "π₀.₅", "X-VLA", "流匹配"]
 
 这里有两个问题。策略能否表示多条路线？选定一条以后，后续动作能否保持连贯？这也是我把 Diffusion Policy、π₀ 和 π₀.₅ 放在一起读的原因。
 
+<aside class="abstract">
+<strong>原论文摘要 · 中文概述</strong>
+<p><a href="https://arxiv.org/abs/2303.04137">Diffusion Policy · Chi 等 ↗</a>　作者将机器人根据视觉做决策的过程建模为条件扩散。模型从噪声出发，反复修正一段动作，执行其中一部分后再观察环境。这样，同一个场景可以对应多种可行的动作序列。论文在四套基准的十二项任务上评估了这个方法，相对已有方法的平均提升为 46.9%。</p>
+</aside>
+
 ## Diffusion Policy 去噪的对象是动作
 
 [Chi 等人的 Diffusion Policy](https://diffusion-policy.cs.columbia.edu/) 把一段示范动作写成一个矩阵。每一行是一个时刻，每一列是一个动作维度。相机图像和机器人状态提供条件，模型在**动作矩阵**上做去噪。
@@ -21,6 +26,24 @@ A_k=\sqrt{\bar{\alpha}_k}\,A+\sqrt{1-\bar{\alpha}_k}\,\epsilon .
 $$
 
 $\bar{\alpha}_k$ 决定保留多少原始信号。网络看到观测、$A_k$ 和 $k$，学习估计 $\epsilon$。推理时只有观测和随机噪声，调度器反复利用网络的估计更新整个动作块。同一观测用不同初始噪声，可能得到不同路线。
+
+<figure class="paper-chart">
+<strong>同一个起点，绕杯子的两种选择</strong>
+<svg viewBox="0 0 460 216" role="img" aria-label="俯视图。蓝色轨迹向上绕过杯子，绿色轨迹向下绕过杯子。两者的逐点均值穿过了杯子。">
+<g fill="none" stroke-width="4" stroke-linecap="round">
+<path stroke="var(--accent)" d="M40 108 C120 108 130 32 230 32 S340 108 420 108"/>
+<path stroke="var(--blue)" d="M40 108 C120 108 130 184 230 184 S340 108 420 108"/>
+<circle cx="230" cy="108" r="38" stroke="var(--violet)" fill="var(--soft)"/>
+<path d="M40 108H420" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 7"/>
+</g>
+<g fill="var(--text)" text-anchor="middle" font-size="16">
+<circle cx="40" cy="108" r="6"/><circle cx="420" cy="108" r="6"/>
+<text x="40" y="137">起点</text><text x="420" y="137">终点</text><text x="230" y="100">杯子</text>
+<text x="230" y="21" fill="var(--accent)">路线 A</text><text x="230" y="207" fill="var(--blue)">路线 B</text><text x="129" y="100">均值</text>
+</g>
+</svg>
+<figcaption>根据 <a href="https://diffusion-policy.cs.columbia.edu/">Diffusion Policy</a> 的多模式动作分布概念绘制。两条曲线关于虚线对称，逐点平均后就会撞杯。这是教学示意，轨迹没有经过实机采样。</figcaption>
+</figure>
 
 联合生成整段动作，给了模型学习“既然从左边绕，接下来就沿左边走”的机会。它仍可能在下一次规划时换边。要检验这一点，可以把多次试验的轨迹叠起来，再单独检查每条轨迹内部有没有折返。
 
@@ -65,6 +88,11 @@ $$
 这里的 $s$ 是生成过程内部的时间。一段动作生成完毕后，机器人还要按控制周期执行。把积分步数从 10 改成 5，改变的是求解过程，动作序列没有因此缩短一半。不同实现也可以反向编号时间，读代码时要连同更新步长的正负一起看。
 
 ## π₀.₅ 如何区分选错和抓空
+
+<aside class="abstract">
+<strong>原论文摘要 · 中文概述</strong>
+<p><a href="https://arxiv.org/abs/2504.16054">π₀.₅ · Physical Intelligence ↗</a>　如果换一间从未见过的厨房，机器人还能收拾餐具吗？团队把多种机器人的操作记录、网络视觉语言数据和高层任务标注一起用于训练。模型既学习判断下一件该做的事，也学习具体的动作。作者在陌生住宅中展示了整理厨房和卧室等需要连续完成多个步骤的任务。</p>
+</aside>
 
 [π₀.₅ 论文图 4](https://arxiv.org/html/2504.16054v1) 展示了多类训练来源。除了机器人动作，还有高层子任务标注和视觉语言数据。论文的预训练阶段用离散动作 token 学习，后训练阶段引入流匹配动作专家。高层语义能表达“拿起枕头”，连续动作则负责把机械臂移动到合适的位置。
 

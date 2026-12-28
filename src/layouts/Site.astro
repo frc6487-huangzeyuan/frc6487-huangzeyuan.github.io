@@ -47,20 +47,20 @@ const data = {
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       try {
-        if (localStorage.getItem('site-theme') === 'light')
-          document.documentElement.dataset.theme = 'light';
+        if (localStorage.getItem('site-theme') === 'dark')
+          document.documentElement.dataset.theme = 'dark';
       } catch {}
     </script>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content={profile.name} />
-    <meta name="theme-color" content="#06080c" />
+    <meta name="theme-color" content="#f6f9ff" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <link

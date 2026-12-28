@@ -1,6 +1,6 @@
 # Zeyuan Huang 的个人技术站
 
-以具身智能、机器人与自主系统为主线的静态网站。首页使用程序绘制的点云曲面，项目封面来自站内可运行的实验和自绘图标。站点默认深色，提供浅色主题及键盘导航。内容和界面分开维护。
+以具身智能、机器人与自主系统为主线的静态网站。首页使用程序绘制的点云曲面，项目封面来自站内可运行的实验和自绘图标。站点默认浅色，提供深色主题及键盘导航。内容和界面分开维护。
 
 - **读文章**　`/blog/` 支持分类、标签、目录、代码高亮、KaTeX 公式、前后篇和[按年归档](src/pages/blog/archive.astro)。RSS 地址为 `/rss.xml`。
 - **看作品**　`/projects/` 从配置生成分类、详情、图片和外部链接。首页展示标记为精选的作品。
@@ -126,7 +126,7 @@ Astro 组件和客户端脚本使用 [`url()`](src/utils/paths.ts) 生成站内�
 
 - 编辑 [profile.ts](src/data/profile.ts) 中的 `name`、`brand`、`greeting`、`focus`、`tagline`、`intro` 和 `description` 即可修改主页及关于页。`focus` 包含两项重点方向。`interests`、`stack` 分别维护兴趣和技术栈。`education` 与 `competitions` 接受 `{ period, title, detail }` 记录。邮箱仅填写愿意公开的联系地址。
 - [site.ts](src/data/site.ts) 控制 GitHub 用户名和主站导航。更换账号时请复核项目中引用该账号的仓库地址、[字母标志](src/components/Logo.astro)、[站点图标](public/favicon.svg) 和[分享图生成器](src/pages/images/social.png.ts)。
-- [global.css](src/styles/global.css) 中 `:root` 为默认深色主题，`:root[data-theme='light']` 为浅色。调整 `--bg`、`--surface`、`--text`、`--accent`、`--blue`、`--violet` 控制配色，`--max-width`、`--gutter`、`--radius` 控制宽度、留白和圆角。`@font-face` 和 `@theme` 引入本地 Inter 与 JetBrains Mono，中文使用系统字体。
+- [global.css](src/styles/global.css) 中 `:root` 为深色基础变量，`:root[data-theme='light']` 为浅色。调整 `--bg`、`--surface`、`--text`、`--accent`、`--blue`、`--violet` 控制配色，`--max-width`、`--gutter`、`--radius` 控制宽度、留白和圆角。`@font-face` 和 `@theme` 引入本地 Inter 与 JetBrains Mono，中文使用系统字体。
 - 主题选择保存在浏览器 `localStorage` 的 `site-theme`。首次加载主题由 [Site.astro](src/layouts/Site.astro) 设置，按钮与移动菜单由 [site.ts](src/scripts/site.ts) 控制。调整主背景时，可同步修改布局、主题脚本的 `theme-color`、分享图和 [landscape.ts](src/scripts/landscape.ts) 中的点云颜色。
 - 主站样式只在主站页面加载。两个演示应用的样式分别在自己的 `style.css`，可独立调整。机械臂按简化几何模型计算，无碰撞检测或实际机构约束。没有 WebGL 2 时可使用二维投影。
 

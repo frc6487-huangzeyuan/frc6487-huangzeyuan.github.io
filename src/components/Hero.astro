@@ -132,6 +132,10 @@ import { url } from '@/utils/paths';
     inset: 0;
     background: radial-gradient(ellipse at 62% 48%, rgb(13 91 157 / 17%), transparent 62%);
   }
+  :global([data-theme='light']) .terrain::before {
+    background: radial-gradient(ellipse at 67% 38%, #72eddf42, transparent 50%),
+      radial-gradient(ellipse at 40% 60%, #c4aeff4d, transparent 56%);
+  }
   .terrain::after {
     content: '';
     position: absolute;

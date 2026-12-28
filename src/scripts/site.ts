@@ -10,7 +10,7 @@ function updateTheme() {
   themeToggle.title = label;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', light ? '#f9fafc' : '#06080c');
+    ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
 }
 updateTheme();
 themeToggle.addEventListener('click', () => {

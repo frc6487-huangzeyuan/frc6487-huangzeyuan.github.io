@@ -35,7 +35,7 @@ function draw() {
   ctx.scale(dpr, dpr);
   const light = document.documentElement.dataset.theme === 'light';
   const mobile = matchMedia('(max-width:760px)').matches;
-  const background = light ? '249,250,252' : '6,8,12';
+  const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   const scale = mobile ? 0.8 : 1;
   // 固定种子的稀疏背景粒子，在调整尺寸时保持相同布局。
   let seed = 73;
@@ -43,7 +43,7 @@ function draw() {
   for (let i = 0; i < w * 0.56; i++) {
     const x = random(),
       y = random();
-    ctx.fillStyle = light ? '#007486' : '#92daff';
+    ctx.fillStyle = light ? '#5161d5' : '#92daff';
     ctx.globalAlpha =
       (0.18 + random() * 0.63) * clamp(1 - Math.abs(y - 0.47) * 2.1) * clamp((x - 0.15) * 2.5);
     const r = random() * 1.45 + 0.35;
@@ -54,8 +54,8 @@ function draw() {
   const rows = mobile ? 60 : 91;
   const colors = Array.from({ length: 64 }, (_, i) => {
     const t = i / 63;
-    const hue = 225 - 44 * t;
-    const l = light ? 42 - 13 * t : 54 + 20 * t;
+    const hue = light ? 264 - 88 * t : 225 - 44 * t;
+    const l = light ? 63 - 21 * t : 54 + 20 * t;
     return `hsl(${hue} ${light ? 92 : 100}% ${l}%)`;
   });
   const points: { x: number; y: number; value: number }[] = [];
@@ -78,7 +78,7 @@ function draw() {
     ctx.lineTo(-10, h + 1);
     ctx.closePath();
     ctx.globalAlpha = visibility * 0.18;
-    ctx.fillStyle = `rgb(${background})`;
+    ctx.fillStyle = background;
     ctx.fill();
     for (let j = 1; j < points.length - 1; j++) {
       const { x, y, value } = points[j]!;

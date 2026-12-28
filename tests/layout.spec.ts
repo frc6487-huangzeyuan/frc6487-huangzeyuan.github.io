@@ -79,7 +79,7 @@ test('抽检无障碍规则，覆盖深浅主题、表单和独立应用', async
     if (path === 'tools/motion/') await expect(page.locator('#chart svg')).toBeVisible();
     for (const mode of ['./', 'blog/', 'blog/robot-arm-kinematics/'].includes(path)
       ? ['dark', 'light']
-      : ['dark']) {
+      : ['light']) {
       if (
         (await page.locator('#theme-toggle').count()) &&
         (await page.locator('html').getAttribute('data-theme')) !== mode

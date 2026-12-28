@@ -6,3 +6,4 @@
 - scripts/capture.mjs 从本地 4322 端口正在提供的构建目录生成项目封面，需要 Chrome。检查站点时须使用 HTTP 服务以便加载 Worker。
 - NAiCT 的 #models、#inference、#papers 由 src/components/PolicyGuide.astro 渲染。模型对比按 src/data/naict.ts 锁定的上游版本核实，区分原论文、AlohaMini 实现和本地评估变体。博客分类“论文笔记”且带 NAiCT 标签才进入该专栏。
 - 保持 #s0 到 #s4 原有链接和 Python 题号稳定，草稿和通过记录按题号保存在浏览器。时间集成以最旧预测为第 0 项，RTC 演示按 20 Hz 整周期向上取整，均为教学计算。
+- 默认浅色由 Site.astro 在首屏设置，保留 site-theme 偏好。顶栏和点云读取 global.css 的 --bg。论文摘要用中文概述并链接原文，重绘图标明来源和评估口径。

@@ -311,7 +311,7 @@ const quiz = [
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 6px 18px;
-    background: var(--soft);
+    background: var(--wash, var(--soft));
     border: 1px solid var(--border);
     color: var(--accent);
     padding: 14px 20px;
@@ -390,7 +390,17 @@ const quiz = [
     font-size: 0.92rem;
   }
   nav a {
-    padding: 8px 0;
+    padding: 8px 6px;
+  }
+  nav a:hover {
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  nav a:nth-child(3n+2) span {
+    color: var(--blue);
+  }
+  nav a:nth-child(3n) span {
+    color: var(--violet);
   }
   nav span {
     color: var(--accent);
@@ -417,6 +427,10 @@ const quiz = [
     padding: clamp(16px, 3vw, 30px);
     margin: 14px 0;
     min-width: 0;
+  }
+  :global([data-theme='light']) article {
+    border-color: var(--line);
+    box-shadow: 0 5px 20px rgb(43 69 146 / 5%);
   }
   .grid2 {
     align-items: stretch;

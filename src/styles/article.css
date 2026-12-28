@@ -274,3 +274,66 @@
     font-size: 0.89rem;
   }
 }
+
+.prose .abstract,
+.prose .paper-chart {
+  padding: clamp(16px, 3vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.prose .abstract {
+  background: linear-gradient(115deg, var(--soft), var(--surface));
+  font-size: 0.96em;
+}
+.prose .abstract strong {
+  color: var(--accent);
+  display: block;
+  margin-bottom: 0.4em;
+}
+.paper-chart svg {
+  width: 100%;
+  max-width: 530px;
+  margin: 1rem auto;
+}
+.paper-chart figcaption {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  color: var(--muted);
+  font-size: 0.86em;
+  line-height: 1.75;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 6em 1fr 3.6em;
+  gap: 0.5em;
+  align-items: center;
+  font-size: 0.88em;
+  margin-top: 0.65em;
+}
+.bar-row b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bar-row meter {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  height: 12px;
+  border: none;
+  border-radius: 4px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.bar-row meter::-webkit-meter-bar {
+  border: none;
+  background: var(--raised);
+  height: 12px;
+}
+.bar-row meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, var(--accent), var(--violet));
+}
+.bar-row meter::-moz-meter-bar {
+  background: var(--accent);
+}

@@ -47,23 +47,36 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f9fafc;
-  --header: rgb(249 250 252 / 88%);
+  --bg: #f6f9ff;
+  --header: rgb(255 255 255 / 90%);
   --surface: #fff;
-  --raised: #edf1f6;
-  --line: #dce2ea;
-  --border: #c0c9d5;
-  --text: #10151c;
-  --secondary: #334257;
-  --muted: #536278;
-  --faint: #5b6a7e;
-  --accent: #007387;
-  --accent-strong: #00566d;
-  --blue: #2454a8;
-  --violet: #6a4bab;
+  --raised: #ebf1fc;
+  --line: #dbe4f4;
+  --border: #c6d4ea;
+  --text: #152449;
+  --secondary: #34486a;
+  --muted: #506281;
+  --faint: #586986;
+  --accent: #344fc6;
+  --accent-strong: #293aa7;
+  --blue: #00786e;
+  --violet: #7643bb;
   --on-accent: #fff;
-  --soft: rgb(0 115 135 / 8%);
-  --shadow: rgb(19 37 63 / 12%);
+  --soft: #e9efff;
+  --shadow: rgb(46 72 150 / 11%);
+  --wash: linear-gradient(108deg, #e5edff, #f0edff 53%, #d9faf4);
+}
+
+:root[data-theme='light'] body {
+  background: radial-gradient(ellipse 68% 420px at 86% 0, #e3f7fc, transparent),
+    radial-gradient(ellipse 55% 440px at 10% 0, #ebeaff, transparent);
+}
+:root[data-theme='light'] .button.primary {
+  background: linear-gradient(115deg, var(--accent), #6742c5);
+  box-shadow: 0 6px 16px rgb(60 65 190 / 18%);
+}
+:root[data-theme='light'] .button.primary:hover {
+  background: var(--accent-strong);
 }
 
 @layer base {

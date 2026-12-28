@@ -10,6 +10,11 @@ import CameraFrame from '@/components/CameraFrame.astro';
 
 一段第一视角视频里，右手把杯子递给左手。回放到交接那一帧，右手被杯身挡住，镜头也在转动。要让双臂机器人学会这个动作，至少得回答三个问题。手是什么姿态？它相对桌子移动了多少？这台机器的关节怎样才能做到？
 
+<aside class="abstract">
+<strong>原论文摘要 · 中文概述</strong>
+<p><a href="https://arxiv.org/abs/2312.05251">HaMeR · Pavlakos 等 ↗</a>　作者从单张图像重建三维手部网格，同时扩大视觉 Transformer 的容量，并合并带二维或三维标注的训练集。除了三维姿态基准，团队还为自然场景中的手标注了二维关键点，构建 HInt，用它检查遮挡等条件下的预测表现。</p>
+</aside>
+
 ## HaMeR 先回答手是什么姿态
 
 [MANO](https://mano.is.tue.mpg.de/) 用一组参数表示手的形状和姿态。手指的相对长度属于形状，指关节弯了多少属于姿态。给出参数，可以用 [manotorch](https://github.com/lixiny/manotorch) 这样的实现生成手部网格与关节位置。从照片反过来估计这些参数，才是重建模型要解决的问题。
@@ -18,7 +23,21 @@ import CameraFrame from '@/components/CameraFrame.astro';
 
 [原文表 5](https://arxiv.org/pdf/2312.05251#page=7) 把增加数据和增大模型分开测试。在 HInt 的 New Days 子集上，按 PCK@0.1 统计遮挡关键点，基础配置是 29.8%，只扩充数据为 49.4%，只增大模型为 41.6%，两项同时采用为 60.8%。PCK 统计落在指定距离阈值内的关键点比例。这里评价的是二维定位，不能据此推断夹爪离杯子还有多少毫米。
 
+<figure class="paper-chart">
+<strong>手指被挡住时，哪种改动更有效？</strong>
+<div class="bar-row"><span>基础配置</span><meter min="0" max="100" value="29.8" aria-label="基础配置百分比"></meter><b>29.8%</b></div>
+<div class="bar-row"><span>只增加数据</span><meter min="0" max="100" value="49.4" aria-label="只增加数据百分比"></meter><b>49.4%</b></div>
+<div class="bar-row"><span>只扩大模型</span><meter min="0" max="100" value="41.6" aria-label="只扩大模型百分比"></meter><b>41.6%</b></div>
+<div class="bar-row"><span>两者同时改</span><meter min="0" max="100" value="60.8" aria-label="两者同时改百分比"></meter><b>60.8%</b></div>
+<figcaption>据 <a href="https://arxiv.org/pdf/2312.05251#page=7">HaMeR 表 5</a> 重绘。HInt 的 New Days 子集，遮挡关键点 PCK@0.1，越高越好。单独增加数据提高了 19.6 个百分点，单独扩大模型提高了 11.8 个百分点。</figcaption>
+</figure>
+
 ## HaWoR 把相机的运动分离出来
+
+<aside class="abstract">
+<strong>原论文摘要 · 中文概述</strong>
+<p><a href="https://arxiv.org/abs/2501.02973">HaWoR ↗</a>　第一视角视频里，手和相机常常一起移动。作者分别估计手相对于镜头的运动和镜头在世界中的轨迹，再将二者合并。手暂时离开画面时，网络利用上下文补全动作，从而获得连续的世界坐标轨迹。</p>
+</aside>
 
 先做一个只考虑横向平移的实验。手腕停在桌面上，相机沿着桌边向右移动。拖动滑块，让相机越过手腕的位置。
 

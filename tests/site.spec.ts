@@ -7,7 +7,7 @@ test('首屏按钮、点云视图、主题持久化、页脚跳转', async ({ pa
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.goto('./');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('h1')).toBeVisible();
   expect(
     requests.some((request) => /arm-model|three-core|zrender|chart\..+js|pagefind/.test(request)),
@@ -17,10 +17,10 @@ test('首屏按钮、点云视图、主题持久化、页脚跳转', async ({ pa
   await page.locator('[data-step="-1"]').click();
   await expect(page.locator('.plot-label')).toContainText('Point');
   await page.locator('#theme-toggle').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByText('探索项目', { exact: true }).click();
   expect(new URL(page.url()).pathname).toBe(root + 'projects/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#theme-toggle').click();
   await page.locator('.brand').click();
   await page.getByLabel('返回顶部').click();

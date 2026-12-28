@@ -175,3 +175,16 @@ test('立体网格按可见顶面擦除，快速拖动时保持连续的障碍',
   for (let i = 0; i < 3; i++) await grid.press('ArrowLeft');
   await expect(page.locator('#cursor')).toHaveText('第 8 行，第 14 列，障碍');
 });
+
+test('图表脚本加载失败时仍可计算和导出数据', async ({ page }) => {
+  await page.route('**/_astro/chart.*.js', route => route.fulfill({
+    contentType: 'application/javascript', body: 'throw new Error("chart offline")',
+  }));
+  await page.goto('tools/motion/');
+  await expect(page.locator('#chart')).toContainText('图表加载失败');
+  await setNumber(page, '采样进度', 50);
+  await setNumber(page, '路程', 160);
+  await expect(page.locator('#sample-1')).toHaveText('80');
+  const csv = await downloadText(page, page.locator('#download'), 'motion-profiles.csv');
+  expect(csv.trim().split('\n').at(-1)?.split(',')[1]).toBe('160');
+});

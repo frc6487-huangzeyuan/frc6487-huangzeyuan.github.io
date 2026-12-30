@@ -208,6 +208,14 @@
 .prose th {
   background: var(--surface);
 }
+@media (max-width: 480px) {
+  .prose :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+  .prose th:first-child {
+    min-width: 4.75em;
+  }
+}
 .prose .katex {
   font-size: 1.11em;
 }

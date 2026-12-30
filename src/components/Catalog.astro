@@ -29,7 +29,7 @@ const items = blog ? posts : entries;
 const total = Math.max(1, Math.ceil(items.length / size));
 const description = blog
   ? '记录机器人与自主系统的论文阅读、算法推导和实验过程。'
-  : '从认识设备、采集示范到训练和评估，按顺序完成一次 AlohaMini 项目。';
+  : '仅适用于青少年具身智能大赛（赛道四）高中组。赛场时间有限，建议只训练单臂夹取。下面以右臂为例，讲怎么录示范、查数据和上机试夹。';
 const categories = blog ? posts.map(p => p.data.category) : entries.map(p => p.data.part);
 const tags = items.flatMap(item => item.data.tags);
 const section = blog ? '博客' : '教程';
@@ -38,7 +38,7 @@ const summary = blog ? `${items.length} 篇文章` : `${items.length} 章教程`
 <Site title={current > 1 ? `${name} · 第 ${current} 页` : name} description={description} type={blog ? '博客' : '专栏'}>
   <div class="wrap inner-page catalog-page">
     {!blog && <a class="back-link" href={url('naict/')} data-pagefind-ignore>
-      <ArrowLeft size={17} /> NAiCT 专栏
+      <ArrowLeft size={17} /> 赛道四专栏
     </a>}
     <PageHeading label={blog ? 'Blog' : 'Guide'} title={name} description={description}>
       <nav aria-label={section + '相关链接'}>

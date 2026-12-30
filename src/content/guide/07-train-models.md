@@ -1,14 +1,14 @@
 ---
 title: 训练模型
-description: 在本地 GPU 上用 LeRobot 训练 ACT 与 am_act，逐项理解训练参数、日志和检查点，并识别讲义中命令与文字不一致的地方。
+description: 核对 ACT 和 am_act 的输入、训练参数和检查点，避免选错模型。
 order: 7
 part: 训练
 tags: [ACT, am_act, 训练, CUDA, 检查点]
 duration: 55 分钟
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
-数据整理好以后，训练的目标是得到一个能在真实机器人上加载的策略检查点。课程第 7 章给出两种训练方法：方法 1 标为“原生 act”，方法 2 标为“`am_act`（高成功率，推荐）”。两种命令都以 `lerobot_train` 为入口，但模型类型、数据和参数不同。先把三种常见策略的关系理清，再逐项跑命令、看日志、找检查点。
+先看 `meta/info.json` 里 `features.action` 的维度和关节顺序。只用右臂示教时，数据里可能仍有左臂关节。沿用双臂评估脚本时要保留它需要的动作列，不能直接截掉一半。
 
 ## 三种策略速览
 
@@ -22,9 +22,9 @@ updated: 2026-12-28
 
 模型结构、推理策略和论文对照见站内 [模型对比](/naict/#models)、[推理策略](/naict/#rtc) 与 [公式速查](/naict/cheatsheet/)；本章只讲“怎么把训练跑起来”。课程建议先用 ACT 跑通简单任务，再根据复杂度尝试 Diffusion 或 π0 系列。
 
-## 方法 1：原生训练命令与讲义不一致提醒
+## 方法 1：核对 ACT 的模型类型
 
-课程“方法 1：使用原生 act 策略模型进行训练”给出的命令是：
+讲义把这段命令标成了原生 ACT，但里面写的是 `am_act`。下面按原生 ACT 改成了 `--policy.type=act`。
 
 ```bash
 conda activate lerobot_alohamini
@@ -33,7 +33,7 @@ export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 python -m lerobot.scripts.lerobot_train \
   --dataset.repo_id=<队伍>/<数据集名> \
   --dataset.root=/home/<用户>/.cache/huggingface/lerobot/<队伍>/<数据集名> \
-  --policy.type=am_act \
+  --policy.type=act \
   --policy.device=cuda \
   --output_dir=outputs/<运行名> \
   --steps=100000 \
@@ -42,7 +42,7 @@ python -m lerobot.scripts.lerobot_train \
   --policy.push_to_hub=false
 ```
 
-**重要提醒**：这一节标题写的是“原生 act”，但命令里实际写的是 `--policy.type=am_act`，属于讲义自身的不一致。真正训练原生 ACT 时通常应使用 `--policy.type=act`（教程 7.2 节的原生示例即使用 `act`）；如果直接复制课程命令，则跑的是 `am_act`。不要凭标题判断实际模型类型，运行前先确认 `--policy.type`，训练后查看检查点配置里的 `type` 字段再部署。
+训练结束后打开检查点配置，核对 `type` 字段和动作维度。
 
 `export LD_LIBRARY_PATH=...` 把当前 Conda 环境的 `lib` 放到动态库搜索路径前面，避免训练时加载到系统旧版本库；每次新终端都要执行。关键参数解释：
 
@@ -66,9 +66,9 @@ python -m lerobot.scripts.lerobot_train \
 lerobot-train --help
 ```
 
-## 方法 2：am_act 纯视觉训练（讲义推荐）
+## 方法 2：用纯视觉数据训练 am_act
 
-课程把 `am_act` 标为针对当前赛事机器人特化修改、提高动作复现成功率的方法，需要先按上一章生成纯视觉数据集，再训练：
+下面沿用第 6 章生成的纯视觉数据集。
 
 ```bash
 conda activate lerobot_alohamini
@@ -104,9 +104,9 @@ python -m lerobot.scripts.lerobot_train \
 
 ## 本地 3060 经验与使用边界
 
-教程 7.2 节记录了在 RTX 3060 12 GB 上训练 50 回合数据集的经验：10 万步约需 8 小时；把 batch size 改为 16、步数降到 2 万步，约需 3 小时。讲义随后给出的第二条命令实际把参数写成 `--batchsize 16`（不是 `--batch_size`），且正文说明的 `batchsize` 拼写也不统一。这些时间只是**讲义经验、不是承诺**：实际耗时受数据规模、相机数量、代码版本、显存、CPU 和磁盘影响，需以自己机器实测为准。若要复现该配置，先用 `lerobot-train --help` 确认当前版本接受的批大小参数名，再运行并记录。
+讲义第 7.2 节用 RTX 3060 12 GB 和 50 回合数据做过两次训练。10 万步约 8 小时，批大小改为 16、步数减到 2 万步后约 3 小时。估算自己的耗时，可以先计时 100 步。讲义混用了 `--batchsize` 和 `--batch_size`，以本机 `lerobot-train --help` 列出的拼写为准。
 
-## 常见坑
+## 常见问题
 
 - **把方法 1 当成纯 ACT**：课程命令实际是 `am_act`，部署前核对检查点 `type`。
 - **`--dataset.root` 指向用户根目录**：必须指向含 `meta/info.json` 的数据集目录。

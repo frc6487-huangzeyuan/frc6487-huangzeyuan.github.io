@@ -2,6 +2,8 @@ import { test, expect } from './fixtures';
 
 test('按模型定位，验证 ACT 权重方向和 RTC 队列边界', async ({ page }) => {
   await page.goto('naict/#pi05');
+  await expect(page.locator('h1')).toContainText('赛道四');
+  await expect(page.locator('main header p').first()).toContainText('单臂夹取');
   await expect(page.locator('#pi05 .body')).toBeVisible();
   await expect(page.locator('#am_act .body')).toBeVisible();
   await expect(page.locator('#opening')).toHaveText('20.0 mm');

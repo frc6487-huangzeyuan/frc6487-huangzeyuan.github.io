@@ -1,14 +1,14 @@
 ---
 title: 设备测试与校准
-description: 用电机状态命令、树莓派端口列表和 host 启动日志确认设备在线，再完成 Leader 主臂校准并理解校准文件的作用。
+description: 看舵机 ID 和位置读数，查缺失的设备，再核对左右臂各自的校准文件。
 order: 3
 part: 操作
 tags: [设备测试, 机械臂校准, 舵机, 树莓派, 排错]
 duration: 45 分钟
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
-设备能通电不代表可以采集。机械臂的舵机、树莓派上的从臂与相机、底盘和升降台，都要逐项确认在线；Leader 主臂还必须经过校准，系统才能把舵机编码器读数正确映射成关节角度。这一章按“先查在线状态，再做校准，最后核对文件”的顺序推进，并解释每类输出的含义。
+左臂少报一个舵机 ID，和整条左臂都没读数，查法不同。前者先核对缺的是哪一节，后者先查供电、串口和权限。等左右两边的 ID 都齐了，再做校准。
 
 ## 检查 Leader 主臂状态
 
@@ -91,7 +91,7 @@ python -m lerobot.robots.alohamini.alohamini_calibrate --robot_model alohamini2p
 
 校准结果以 JSON 保存在 `~/.cache/huggingface/lerobot/calibration/`。PC 端主臂位于 `teleoperators/so_leader/<leader_id>_left.json` 和 `..._right.json`；树莓派端从臂位于 `robots/so_follower/` 下对应 ID 的 JSON。重校准前可删除对应文件，或换一个新的 `--leader_id`；换 ID 后记得后续所有遥操、采集、评估命令同步更新，否则会找不到校准文件。
 
-## 常见坑
+## 常见问题
 
 - **只查了 PC 没查树莓派**：Leader 在线不代表从臂、底盘、升降在线，两边都要查。
 - **左右别名接反**：校准时看起来能动，但腕部相机左右与动作不对应；用 `udevadm` 序列号核对。

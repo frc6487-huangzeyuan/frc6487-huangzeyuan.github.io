@@ -14,10 +14,10 @@ export const GET: APIRoute = async () => {
   const guide = await getGuide();
   return Response.json([
     {
-      title: 'NAiCT 备赛教程',
+      title: 'NAiCT 赛道四备赛指南',
       type: '教程',
       url: url('naict/guide/'),
-      description: '从设备连接和遥操作，到数据采集、训练与比赛日检查。',
+      description: '青少年具身智能大赛高中组，AlohaMini 单臂夹取示教、训练和真机评估。',
     },
     ...guide.map((entry) => ({
       title: entry.data.title,

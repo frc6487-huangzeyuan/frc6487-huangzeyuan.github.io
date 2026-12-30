@@ -18,7 +18,7 @@ import { getGuide } from '@/utils/guide';
 const [posts, guide] = await Promise.all([getPosts(), getGuide()]);
 const featured = projects.filter((p) => p.featured).slice(0, 3);
 const shortcuts = [
-  { label: '备赛教程', path: 'naict/guide/' },
+  { label: '赛道四指南', path: 'naict/guide/' },
   { label: '模型与推理', path: 'naict/#models' },
   { label: '策略模拟器', path: 'apps/policy-sim/' },
   { label: '论文笔记', path: 'naict/#papers' },
@@ -27,13 +27,13 @@ const shortcuts = [
 
 <Site type="首页">
   <Hero />
-  <nav class="camp" aria-label="NAiCT 备赛专栏">
+  <nav class="camp" aria-label="NAiCT 赛道四">
     <div class="wrap">
       <a class="topic" href={url('naict/')}>
         <span><BookOpen size={22} /></span>
         <div>
-          <strong>NAiCT 备赛专栏</strong>
-          <p>{guide.length} 章教程 · 从 Python 到双臂模仿学习</p>
+          <strong>NAiCT 赛道四</strong>
+          <p>{guide.length} 章笔记 · 高中组单臂夹取</p>
         </div>
       </a>
       <div class="shortcuts">

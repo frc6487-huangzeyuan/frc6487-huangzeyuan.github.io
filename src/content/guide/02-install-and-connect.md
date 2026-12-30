@@ -1,14 +1,14 @@
 ---
 title: 遥操 PC 环境部署与连接
-description: 从 Ubuntu 工具、显卡驱动、Conda 与 LeRobot 仓库安装，到 Leader 接线、udev 端口别名和树莓派连通性检查，一次把遥操 PC 配到可用。
+description: 在 Ubuntu 上装好 LeRobot，给左右主臂固定串口名，再从 PC 连到树莓派。
 order: 2
 part: 准备
 tags: [环境部署, Ubuntu, Conda, udev, 连接检查]
 duration: 50 分钟
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
-拿到遥操 PC 后，真正影响后续效率的不是“装没装完”，而是每一步能否复现：显卡驱动是否可用、Conda 环境是否激活、仓库是否可编辑安装、Leader 端口是否固定成稳定别名、树莓派是否在同一网络。这一章按课程 2.2 节与教程 2.3–2.4 节整理成一条可照做的部署路线，并在最后给出开机检查清单。
+拔插一次 USB 线，原来的 `/dev/ttyUSB0` 可能就变成了 `/dev/ttyUSB1`。左右主臂各接一次，记下对应的设备，再配固定别名。后面换 USB 口时，也要重新核对左右。
 
 ## Ubuntu 基础工具与显卡驱动
 
@@ -109,7 +109,7 @@ ls /dev/am*
 
 ## 连接树莓派与相机
 
-树莓派上电后连接 5G WiFi，查看其 IP；PC 与树莓派需在同一网络。先在 PC 上 `ping`，再尝试 SSH：
+树莓派上电后连接 5 GHz Wi-Fi，查看其 IP；PC 与树莓派需在同一网络。先在 PC 上 `ping`，再尝试 SSH：
 
 ```bash
 ping -w 5 <树莓派IP>
@@ -118,13 +118,13 @@ ssh pi5@<树莓派IP>
 
 `ping` 有回包只说明网络层可达，不等于 SSH 账号可用；SSH 成功进入提示符才说明能远程启动 host。树莓派端默认已部署环境，通常无需重装。相机共有 5 路，对应设备节点为 `/dev/am_camera_forward`、`chest`、`backward`、`wrist_left`、`wrist_right`；默认可能是关闭状态，需要按任务在 `config_alohamini.py` 中开启。PC 与树莓派两端的相机配置必须保持一致，后续测试时再逐路核对画面。
 
-## 连接排错与常见坑
+## 连不上树莓派时查什么
 
 部署阶段最常见的误区，是把“命令执行过”当成“环境已就绪”。例如 `conda activate` 成功，但当前终端仍指向系统 Python；此时 `python examples/debug/motors.py` 可能报找不到 `lerobot`，而实际原因是解释器路径不对。每次新开终端都先执行 `which python` 和 `conda env list`，确认星号在 `lerobot_alohamini` 环境上，再进入仓库运行脚本。若 `nvidia-smi` 正常但训练仍提示没有可用 CUDA，检查安装的 PyTorch 是否为 CUDA 版本，并确认驱动是在重启后加载的。
 
 udev 别名不稳定时，不要直接用 `/dev/ttyACM0` 或 `/dev/ttyACM1` 代替 `/dev/am_arm_leader_left/right`：这两个编号会随插拔顺序变化，今天左臂是 0，明天可能变成 1，后续采集会把左右动作写反。正确做法是核对序列号与物理左右臂的对应关系，把规则写入 `/etc/udev/rules.d/90-mydevice.rules` 后执行 `udevadm control --reload-rules` 和 `udevadm trigger`，再用 `ls -l /dev/am*` 查看软链接指向。若规则文件修改后不生效，检查文件名是否以 `.rules` 结尾、语法是否有换行遗漏，并重新插拔设备。
 
-树莓派连接失败时，按“网络层 → SSH 层 → 环境层”排查：先确认 PC 与树莓派在同一 5G WiFi 或同一网段，`ping` 有回包；再确认 SSH 能登录并看到提示符；最后在树莓派上执行 `conda activate lerobot_alohamini` 和 `ls /dev/am_*`。如果 PC 能 ping 通但 SSH 超时，检查树莓派是否开启 SSH 服务、IP 是否变化；如果 SSH 能登录但 host 启动失败，再看从臂供电、相机节点和校准文件，而不是反复重启 PC。
+能 ping 通但 SSH 超时，先核对树莓派地址和 SSH 服务。能登录但 host 启动失败，就在树莓派上运行 `conda activate lerobot_alohamini` 和 `ls /dev/am_*`，对照报错查缺失的端口、相机或校准文件。
 
 相机配置也要在部署阶段留痕：把实际启用的相机名称、设备节点、分辨率和帧率写入队伍记录，PC 与树莓派两端对照。默认关闭的相机不会因为接上线就自动参与采集；改完 `config_alohamini.py` 后要重启对应 host 或遥操作程序，并按当前仓库支持的相机检查命令（教程 3.1.2 节使用 `lerobot-find-cameras`）或画面预览逐路确认。不要把“配置文件里写了”当成“画面已经正确”，左右腕互换、镜头遮挡和掉帧都只能在真实画面中看出来。
 
@@ -137,5 +137,3 @@ udev 别名不稳定时，不要直接用 `/dev/ttyACM0` 或 `/dev/ttyACM1` 代�
 - [ ] `ls /dev/am*` 看到 `am_arm_leader_left`、`am_arm_leader_right`。
 - [ ] `ping` 与 `ssh pi5@<树莓派IP>` 均成功。
 - [ ] 相机数量、名称和左右位置与任务一致。
-
-下一章将检查电机状态、树莓派端口和机械臂校准。相关背景可回看 [设备与软件栈](/naict/guide/01-robot-and-stack/)。

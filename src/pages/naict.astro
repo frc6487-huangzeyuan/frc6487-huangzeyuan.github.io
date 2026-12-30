@@ -16,14 +16,14 @@ const sections = [
 ];
 const steps = [
   [
-    '读懂一次示范',
-    '在回放中找出接近、夹取、搬运、释放四个时刻。Leader 记录操作者的指令，Follower 执行动作。把同一时间的腕部画面、环境画面、关节状态和动作放在一起看。',
-    '能解释夹爪已经合上而物体没动的案例。先查遮挡和接触，再查动作与画面的时差。',
+    '选定一只手臂',
+    '把方块放在题目允许的几个起点，看看哪一侧够得着、腕部相机也看得清。选好后，这批示范都用同一侧。',
+    '下面用右臂举例。左臂停在工作区外，确认它不会挡住镜头或碰到右臂。',
   ],
   [
     '先做小批量采集',
-    '先用单臂练习固定起点的抓放，再看双臂交接。确认左右腕相机、主视角和关节顺序，记录标定 ID。每轮只改变一个条件，例如物体的初始位置。',
-    '抽查首、中、末三个回合。对照 meta/info.json 的帧率、特征和视频路径，排除卡帧、左右互换和复位混入。',
+    '先录两次右臂夹取。第一遍看前视画面，确认方块离桌；第二遍看右腕，确认两指都夹到了方块。',
+    '回放时对齐前视和右腕的时间戳，查一下有没有卡帧、视角接反或把复位动作录进去。',
   ],
   [
     '建立 ACT 基线',
@@ -32,7 +32,7 @@ const steps = [
   ],
   [
     '用新场景复测',
-    '在训练集外固定一组起点和成功标准，例如物体完全进入目标框且释放后保持稳定。逐次记录抓空、交接掉落、放置偏移与超时。',
+    '留几个没用来训练的起点，让同一只夹爪再试。分开记下抓空、夹偏、抬起后滑落的次数。',
     '比较两个检查点时保持测试条件一致，报告成功次数和总次数。把失败按阶段归类，下一轮只改一项，再用同一组条件复测。',
   ],
 ];
@@ -52,11 +52,11 @@ const quiz = [
     '这是过拟合的常见信号。检查划分是否合理，再比较不同检查点的验证表现。',
   ],
   [
-    '双臂交接频繁失败，回放里左腕视频显示的是右侧，先查哪里？',
+    '用右臂夹方块，回放里的右腕画面却来自左侧，先查哪里？',
     '相机名称和物理设备映射',
     '学习率',
     0,
-    '确认左右视角、关节顺序和时间同步。错误的输入语义会沿着数据链传到推理端。',
+    '在右腕镜头前放张卡片，确认 wrist_right 这一路能看到它。',
   ],
   [
     '动作窗口包含 12 帧，采样频率 30 Hz，按每帧一个控制周期计算可覆盖多久？',
@@ -104,36 +104,30 @@ const quiz = [
 ---
 
 <Site
-  title="NAiCT 备赛专栏"
+  title="NAiCT 赛道四备赛指南"
   type="专栏"
-  description="高中组 AlohaMini 备赛笔记。对照 ACT、AM-ACT、Diffusion Policy、π₀.₅ 等模型，动手理解时间集成、RTC 和 Python 数据处理，阅读原论文与代码。"
+  description="仅面向 NAiCT 赛道四（青少年具身智能大赛）的高中组备赛笔记。以 AlohaMini 为例，记录单臂夹取、数据检查、模型训练和真机排错。"
 >
   <div class="wrap study">
     <header>
       <div>
-        <small>ROBOT LEARNING　 /　 高中组</small>
+        <small>青少年具身智能大赛　/　高中组</small>
         <h1 data-pagefind-meta="title">
-          <em>NAiCT</em> 备赛专栏
+          <em>NAiCT</em> 赛道四
         </h1>
         <p>
-          让机械臂学会一次抓放，需要给模型看什么？从一段示范出发，对照六种策略模型，在交互实验和原论文里找答案。
+          赛场上调试时间有限。题目允许的话，建议只练单臂夹取。哪边够得着、看得清，就用哪边把方块夹起来。
         </p>
       </div>
-      <svg viewBox="0 0 360 185" role="img" aria-label="双臂交接方块的示意图">
+      <svg viewBox="0 0 360 185" role="img" aria-label="单臂夹起方块，虚线标出方块原来的位置">
         <defs>
           <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
             <circle cx="2" cy="2" r="1" fill="var(--border)" />
           </pattern>
         </defs>
         <rect width="360" height="185" fill="url(#dots)" />
-        <path d="M22 155H337M180 14V159" stroke="var(--border)" stroke-dasharray="4 4" />
-        {[0, 1].map((i) => (
-          <g
-            transform={i ? 'translate(360 0) scale(-1 1)' : ''}
-            stroke={i ? 'var(--blue)' : 'var(--accent)'}
-            fill="var(--bg)"
-            stroke-width="2.5"
-          >
+        <path d="M22 155H337" stroke="var(--border)" stroke-dasharray="4 4" />
+        <g transform="translate(300 0) scale(-1 1)" stroke="var(--blue)" fill="var(--bg)" stroke-width="2.5">
             <path d="M27 154V143H78V154ZM44 142L21 63L87 26L147 77L137 88L84 46L39 69L61 142Z" />
             {[
               [30, 66],
@@ -143,18 +137,13 @@ const quiz = [
             ].map(([x, y]) => (
               <circle cx={x} cy={y} r="9" />
             ))}
-            <path d="M149 83H160V103H169M160 83V67H169" fill="none" />
-          </g>
-        ))}
-        <rect
-          x="168"
-          y="73"
-          width="24"
-          height="24"
-          rx="3"
-          fill="var(--accent)"
-          transform="rotate(12 180 85)"
-        />
+          <path d="M149 83H180V96M164 114V96H196V114" fill="none" />
+        </g>
+        <rect x="105" y="99" width="30" height="24" rx="3" fill="var(--accent)" />
+        <g stroke="var(--accent)" fill="none" stroke-width="1.6">
+          <rect x="105" y="131" width="30" height="24" rx="3" stroke-dasharray="4 3" />
+          <path d="M87 145V103M81 109L87 103L93 109" />
+        </g>
       </svg>
     </header>
     <nav aria-label="专栏目录">
@@ -166,8 +155,8 @@ const quiz = [
     </nav>
     <div class="entry-links">
       <a class="sheet-link" href={url('naict/guide/')}>
-        <strong>整套备赛教程 ↗</strong>
-        <span>{chapters.length} 章 · 从认识设备、采集数据到训练与评估</span>
+        <strong>赛道四备赛指南 ↗</strong>
+        <span>{chapters.length} 章 · 接线、示教、训练和真机排错</span>
       </a>
       <a class="sheet-link" href={url('naict/cheatsheet/')}>
         <strong>基础概念与公式速查 ↗</strong>
@@ -180,12 +169,9 @@ const quiz = [
     </div>
     <section id="s0">
       <small>01　/　ROADMAP</small>
-      <h2>从一次示范到独立完成</h2>
-      <p>
-        高中组建议先读《LeRobot-Aloha培训课程》，弄清双臂如何接收指令、采集示范和执行策略。再读《LeRobot培训教程》，用单臂任务练习数据管理与评估。最后读《仪电智算云
-        Aloha 离线训练 CLI》，练习提交训练、查看日志和取回模型。
-      </p>
-      <p>每完成一项，先让队友用你的记录复现一遍。</p>
+      <h2>先把方块夹起来</h2>
+      <p>在桌上给方块标个起点。用右臂对准、合爪、提起，左臂留在一旁。抓空了就查右腕录像，不用再花时间调两只夹爪一松一接的时机。只有题目要求两臂配合时，再单独练交接。</p>
+      <p>这里只写赛道四的夹取练习。<a class="inline-link" href="https://www.sclc2017.org/c/2026-06-18/21660.shtml">首届决赛指南（赛道 4）</a>还列出了建图、定位和路径规划。比赛任务和评分以当届通知为准。</p>
       <div class="grid2">
         {steps.map(([title, body, goal]) => (
           <article>
@@ -309,7 +295,7 @@ const quiz = [
     <footer>
       <h3>资料与延伸阅读</h3>
       <p>
-        按高中组 README 的材料分类整理。单臂标定、采集和推理参考《LeRobot培训教程》第 30–53
+        单臂标定、采集和推理参考《LeRobot培训教程》第 30–53
         页，双臂映射、回放和训练参考《LeRobot-Aloha培训课程》第 42–68
         页。云端存储、离线权重和训练日志参考《仪电智算云 Aloha 离线训练 CLI》第 10–24、28–34
         页。
@@ -328,6 +314,7 @@ const quiz = [
     gap: 12px;
     margin-top: 16px;
   }
+  #s0 .inline-link { text-decoration: underline; text-underline-offset: 3px; }
   .sheet-link {
     display: flex;
     flex-direction: column;

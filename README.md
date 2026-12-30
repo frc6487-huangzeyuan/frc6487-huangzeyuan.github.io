@@ -321,7 +321,9 @@ git push origin main
 - 新的主站工具可在 `src/pages/tools/` 创建一个 `.astro` 页面，复用 [Tool 布局](src/layouts/Tool.astro)，在 `src/data/tools.ts` 对应的 `tools` 中添加 `name`、`description` 和 `path`。通用公式集中在 [math.ts](src/utils/math.ts)。
 - 删除一款示例应用时，先检查项目 `demo` 和博客正文里是否还有指向它的链接。移除相关条目后执行 `npm run verify` 检查遗漏。
 
-## NAiCT 备赛专栏
+## NAiCT 赛道四备赛指南
+
+仅面向赛道四（青少年具身智能大赛），内容聚焦高中组 AlohaMini 单臂夹取。现场时间有限时建议只练一侧；双臂配合按题目需要另练。赛道范围可查[首届决赛指南](https://www.sclc2017.org/c/2026-06-18/21660.shtml)。
 
 [基础概念与公式速查](https://frc6487-huangzeyuan.github.io/naict/cheatsheet/) 提供 16 个算例和两页 A4 打印布局。
 

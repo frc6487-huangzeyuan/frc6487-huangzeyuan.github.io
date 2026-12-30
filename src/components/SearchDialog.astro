@@ -26,7 +26,7 @@ import { url } from '@/utils/paths';
       快速访问
     </p>
     <div id="quick-links">
-      {[...navigation.slice(1), { label: '备赛教程', path: '/naict/guide/' }, { label: '文章归档', path: '/blog/archive/' }].map((link) => (
+      {[...navigation.slice(1), { label: '赛道四指南', path: '/naict/guide/' }, { label: '文章归档', path: '/blog/archive/' }].map((link) => (
         <a href={url(link.path)}>
           {link.label}
           <ArrowUpRight size={16} />

@@ -26,13 +26,13 @@ const link = (item: Entry) => url(root + item.id + '/');
 const cover = 'cover' in data ? data.cover : undefined;
 ---
 <Site title={data.title} description={data.description} image={cover}
-  type={blog ? '文章' : '教程'} published={'date' in data ? data.date : undefined} updated={data.updated}>
+  type={blog ? '文章' : '赛道四教程'} published={'date' in data ? data.date : undefined} updated={data.updated}>
   <div class="reading-progress" aria-hidden="true" data-pagefind-ignore></div>
   <div class:list={['wrap article-grid inner-page', { 'no-outline': !toc.length }]}>
     <article>
       <div class="reading-links" data-pagefind-ignore>
         <a class="back-link" href={home}>
-          <ArrowLeft size={17} />{blog ? '全部文章' : '备赛教程'}
+          <ArrowLeft size={17} />{blog ? '全部文章' : 'NAiCT 赛道四指南'}
         </a>
         {filePath && (
           <a class="edit-page" href={url('admin/?file=' + encodeURIComponent(filePath))}>

@@ -4,7 +4,7 @@ import type { Collection } from './content-schema';
 
 export const catalog = {
   blog: { size: 2, root: 'blog/', name: '技术博客' },
-  guide: { size: 6, root: 'naict/guide/', name: 'NAiCT 备赛教程' },
+  guide: { size: 6, root: 'naict/guide/', name: 'NAiCT 赛道四备赛指南' },
 };
 
 export const pageOf = (index: number, group: Collection) => Math.floor(index / catalog[group].size) + 1;

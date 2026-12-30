@@ -17,3 +17,6 @@
 - 管理员密码只解锁当前浏览器加密的凭据与草稿。上传仅允许 UTF-8 的单个 .md，更新时保留原文件 SHA 核对并发更改。`src/utils/markdown.mjs` 清理普通 Markdown 和后台预览中的活动内容。MDX 在构建时会执行组件，只允许可信源码。
 - 博客与教程共用 `src/utils/catalog.ts`、`src/components/Catalog.astro` 和 `src/layouts/Reading.astro`。分页首屏静态可读，筛选可跨页。保留文章旧链接和编辑入口的仓库相对路径。管理页不进 sitemap 或搜索。
 - `deploy.yml` 对 main 推送排队构建，不提交 dist、node_modules、.astro 或测试输出。使用 Node 24 运行上方检查后，`npm test` 针对构建产物做浏览器验证，可通过 CHROMIUM_PATH 指定 Chrome。后台测试拦截 GitHub API，实际发布另查提交对应的 Actions 和 Pages。FRC Robot Dashboard 目前未核实公开可访问的仓库地址，项目卡只展示说明。
+
+## NAiCT 赛道四
+- 备赛指南只面向赛道四（青少年具身智能大赛），目前写高中组 AlohaMini 单臂夹取。赛场训练默认只练一侧，双臂协同仅作题目要求时的补充。区分单臂任务与双臂设备接口，不能把训练建议写成比赛规定。保留专栏、目录和章节的赛道标识。用具体动作、日志、出错现象与判断方法写讲义，少用套话。区分训练示例、培训设备配置与当届正式要求。

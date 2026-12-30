@@ -70,7 +70,7 @@ content:
       - { name: body, component: markdown }
 
   - name: guide
-    label: NAiCT 备赛教程
+    label: NAiCT 赛道四备赛指南
     type: collection
     path: src/content/guide
     filename: { template: "{primary}.md", field: create }

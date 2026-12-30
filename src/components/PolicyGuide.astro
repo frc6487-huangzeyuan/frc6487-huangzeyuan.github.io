@@ -189,8 +189,7 @@ const openings = [30, 24, 6];
     </div>
     <output id="timing"></output>
     <p class="note">
-      教学估算取 ⌈延迟 ÷ 50 ms⌉，图中按整数周期对齐。同步行假定旧队列已经用完，RTC
-      行假定新块足够长。图中没有模拟首次启动、延迟波动或真实网络推理。
+      估算取 ⌈延迟 ÷ 50 ms⌉，图中按整数周期对齐。
     </p>
     <div class="links">
       <a href="#exercise-delay">用 Python 计算队列缺口 →</a>
@@ -232,7 +231,7 @@ const openings = [30, 24, 6];
   <small>06　/　PAPER NOTES</small>
   <h2>近期论文学习笔记</h2>
   <p>
-    从原文的算法、图表和对照实验出发，看看哪些结论能用在双臂任务上。文中的实验数字出自论文，交互例子用的是教学数据。
+    从原文的算法、图表和对照实验出发，看看哪些结论能用在双臂任务上。文中的实验数字出自论文。
   </p>
   {notes.map((post, i) => (
     <a class="paper" href={postLink(post)}>

@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { visit } from 'unist-util-visit';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { staticMarkdown } from './src/utils/markdown.mjs';
 import { getDeployment } from './deployment.mjs';
 import { apps } from './src/data/apps.ts';
 
@@ -47,13 +48,13 @@ export default defineConfig({
     mdx(),
     sitemap({
       customPages: apps.map((app) => new URL(app.path, home).href),
-      filter: (url) => !url.endsWith('/404/'),
+      filter: (url) => !/\/(404|admin)\/?$/.test(url),
     }),
   ],
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath, remarkSitePaths],
-      rehypePlugins: [[rehypeKatex, { trust: false, strict: 'warn' }]],
+      rehypePlugins: [staticMarkdown, [rehypeKatex, { trust: false, strict: 'warn' }]],
     }),
     shikiConfig: {
       themes: { light: 'github-light-default', dark: 'github-dark-default' },
@@ -68,6 +69,7 @@ export default defineConfig({
           codeSplitting: {
             groups: [
               { name: 'three-core', test: /\/three\/build\/three\.core\.js$/ },
+              { name: 'math-typesetting', test: /\/node_modules\/katex\/dist\/katex\.mjs$/ },
               { name: 'zrender', test: /\/node_modules\/zrender\// },
             ],
           },

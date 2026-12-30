@@ -1,14 +1,39 @@
 # Zeyuan Huang 的个人技术站
 
-以具身智能、机器人与自主系统为主线的静态网站。首页使用程序绘制的点云曲面，项目封面来自站内可运行的实验和自绘图标。站点默认浅色，提供深色主题及键盘导航。内容和界面分开维护。
+以具身智能、机器人与自主系统为主线的静态网站。首页使用程序绘制的点云曲面，项目封面使用项目截图、站内实验和自绘图标。站点默认浅色，提供深色主题及键盘导航。内容和界面分开维护。
 
 - **读文章**　`/blog/` 支持分类、标签、目录、代码高亮、KaTeX 公式、前后篇和[按年归档](src/pages/blog/archive.astro)。RSS 地址为 `/rss.xml`。
 - **看作品**　`/projects/` 从配置生成分类、详情、图片和外部链接。首页展示标记为精选的作品。
-- **用应用**　`/apps/` 展示原生 HTML 应用。可直接进入轨迹编辑器和网格寻路实验，每个应用使用自己的资源。
+- **用应用**　`/apps/` 展示原生 HTML 应用。可直接进入轨迹编辑器、策略执行模拟器和网格寻路实验，每个应用使用自己的资源。
 - **做实验**　`/tools/` 按四个方向组织工具。Three.js 机械臂可调姿态，ECharts 运动曲线支持 CSV 导出，旋转转换器可复制四元数和矩阵。
 - **了解作者**　`/about/` 展示介绍、技术方向、技术栈和可编辑履历。教育和竞赛信息未填时显示“待补充”，邮箱留空就隐藏邮件入口。
 
 主站使用 Astro 静态生成、TypeScript、Tailwind CSS 4、Content Collections、Markdown / MDX 和 Pagefind。Three.js、ECharts 和搜索索引在需要时加载。部署后只需要静态文件服务，无需数据库、API 密钥或付费服务。
+
+## 在线写作与发布
+
+[访问主站](https://frc6487-huangzeyuan.github.io/) · [打开内容管理](https://frc6487-huangzeyuan.github.io/admin/) · [查看云端构建](https://github.com/frc6487-huangzeyuan/frc6487-huangzeyuan.github.io/actions/workflows/deploy.yml)
+
+页面底部的“内容管理”进入后台。博客和教程的“编辑此页”会带上当前文件。两种编辑方式都写入同一个公开仓库的 `main` 分支。站内编辑器的本机草稿不会提交。提交后即使设置 `draft: true`，源文件和历史版本在 GitHub 上仍然公开。
+
+### 使用 GitHub 登录
+
+1. 在后台点击“使用 GitHub 登录”，或直接进入[本站的 Pages CMS](https://app.pagescms.org/github/frc6487-huangzeyuan/frc6487-huangzeyuan.github.io)。选择 GitHub 登录，在 GitHub 核对账号 `frc6487-huangzeyuan`。首次安装 [Pages CMS GitHub App](https://github.com/apps/pages-cms) 时，选 **Only select repositories**，只勾选 `frc6487-huangzeyuan.github.io`。不要向本站提供 GitHub 登录密码。
+2. 选择 `main` 分支，在“技术博客”或“NAiCT 备赛教程”中新建、编辑 Markdown。文件名会成为网址的一部分，推荐小写英文、数字和短横线。避免 `index`、`archive`、`page` 或与现有文章同名。教程序号为正整数，按顺序显示。
+3. 确认字段和正文，保存更改。交互文章使用“交互文章 · MDX”单独编辑，保留组件的导入和调用。外部服务的授权由 GitHub 与 Pages CMS 管理，和下方的本机密码独立。
+
+[.pages.yml](.pages.yml) 对应[官方集合配置](https://pagescms.org/docs/configuration/content/)。正文使用源码编辑器，保留公式与嵌入组件，启用 `settings.content.merge` 保留未列出的字段。站点不保存 Pages CMS 的 OAuth 密钥。修改内容字段时同步更新[共享校验规则](src/utils/content-schema.ts)和该配置。
+
+### 站内密码、上传和预览
+
+1. 选“绑定设备并设置密码”。通过[细粒度令牌](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)为上述仓库单独授予 **Contents → Read and write**，其余保留默认。设置至少 12 位的独立管理员密码。编辑器核对 GitHub 用户 ID、登录名、仓库管理和推送权限，后续用本机密码解锁。实际写权限由 GitHub 控制。
+2. 在博客或教程中选“新建文档”，也可以点“上传 MD”或直接拖入一个 UTF-8 的 `.md` 文件，最大 1 MiB。无 YAML 文档头的新稿会提示补齐信息。同名文档会先载入远端版本，只有正文时沿用原文档头。分栏支持表格、代码、公式和静态图表。普通 Markdown 在预览和构建时均会[过滤活动内容](src/utils/markdown.mjs)。MDX 组件不在后台运行，构建阶段会执行组件代码，仅编辑可信来源的 MDX。
+3. 选择“推送到 GitHub”审阅增删行，核实目标路径和提交说明，再确认推送。编辑器通过 [GitHub Contents API](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents) 新建或更新单个文件。遇到版本冲突，先比较远端与本机内容，手动合并后重新审阅。可用下载按钮备份源稿。
+4. 管理员密码通过浏览器 Web Crypto 派生密钥，加密保存在当前浏览器的令牌和本机草稿。离开前请锁定，空闲 15 分钟自动锁定。令牌过期时用“更新令牌”并输入原密码，保留本机草稿。更换浏览器、清除站点存储或遗忘密码后不能恢复未提交的本机草稿。停用设备时先备份，再到 GitHub 撤销对应令牌。
+
+### 查看发布结果
+
+无需本地构建。每次推送 `main`，[GitHub Actions](.github/workflows/deploy.yml) 都会在云端执行 `npm ci`、类型检查、单元测试、Astro 与 Pagefind 构建、链接和资源校验，成功后才发布到 GitHub Pages。连续推送时[按队列处理](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)。若已保存却未上线，先检查对应提交的 `build` 与 `deploy` 两个任务。构建未通过时上一个成功版本仍在线。
 
 ## 快速运行
 
@@ -36,6 +61,7 @@ npm run preview
 ```text
 personal-site/
 ├── .github/workflows/deploy.yml   推送 main 时构建、检查、部署
+├── .pages.yml                     Pages CMS 集合、表单、源码字段
 ├── .nvmrc                         Node.js 主版本
 ├── astro.config.mjs               静态输出、Markdown、语法高亮、站点地图
 ├── deployment.mjs                 统一计算域名、部署前缀和首页地址
@@ -45,16 +71,20 @@ personal-site/
 ├── public/
 │   ├── apps/                      独立网页，整目录原样发布
 │   │   ├── trajectory/            轨迹编辑器，含 HTML、CSS、JS、图标
+│   │   ├── policy-sim/            动作队列与延迟实验
 │   │   └── pathfinding/           A* 和 Dijkstra 对比
 │   ├── images/                    项目图与文章封面
 │   ├── favicon.svg
-│   └── third-party-notices.txt     前端库、字体和图标的许可说明
+│   └── naict/                     Python 运行时、许可证、公式速查 PDF
 ├── src/
 │   ├── components/                首屏、导航、项目、文章、筛选和搜索组件
-│   ├── layouts/                   主站布局和工具布局
+│   ├── layouts/                   主站、文章与教程阅读布局和工具布局
 │   ├── pages/                     页面、动态路由和静态端点
-│   ├── content.config.ts          博客字段定义
+│   ├── content.config.ts          博客与教程内容加载配置
 │   ├── content/blog/              .md 和 .mdx 文件
+│   ├── content/guide/             NAiCT 操作讲义
+│   ├── pages/admin/               站内内容管理入口
+│   ├── scripts/admin/             登录、编辑、上传、草稿和 GitHub 接口
 │   ├── data/
 │   │   ├── site.ts                GitHub 用户名、默认仓库、主导航
 │   │   ├── profile.ts             个人信息、技术兴趣和联系方式
@@ -125,10 +155,10 @@ Astro 组件和客户端脚本使用 [`url()`](src/utils/paths.ts) 生成站内�
 ## 修改个人信息和主题
 
 - 编辑 [profile.ts](src/data/profile.ts) 中的 `name`、`brand`、`greeting`、`focus`、`tagline`、`intro` 和 `description` 即可修改主页及关于页。`focus` 包含两项重点方向。`interests`、`stack` 分别维护兴趣和技术栈。`education` 与 `competitions` 接受 `{ period, title, detail }` 记录。邮箱仅填写愿意公开的联系地址。
-- [site.ts](src/data/site.ts) 控制 GitHub 用户名和主站导航。更换账号时请复核项目中引用该账号的仓库地址、[字母标志](src/components/Logo.astro)、[站点图标](public/favicon.svg) 和[分享图生成器](src/pages/images/social.png.ts)。
+- [site.ts](src/data/site.ts) 控制 GitHub 用户名、管理员数字 ID 和主站导航。更换账号时请复核项目中引用该账号的仓库地址、[字母标志](src/components/Logo.astro)、[站点图标](public/favicon.svg) 和[分享图生成器](src/pages/images/social.png.ts)。
 - [global.css](src/styles/global.css) 中 `:root` 为深色基础变量，`:root[data-theme='light']` 为浅色。调整 `--bg`、`--surface`、`--text`、`--accent`、`--blue`、`--violet` 控制配色，`--max-width`、`--gutter`、`--radius` 控制宽度、留白和圆角。`@font-face` 和 `@theme` 引入本地 Inter 与 JetBrains Mono，中文使用系统字体。
 - 主题选择保存在浏览器 `localStorage` 的 `site-theme`。首次加载主题由 [Site.astro](src/layouts/Site.astro) 设置，按钮与移动菜单由 [site.ts](src/scripts/site.ts) 控制。调整主背景时，可同步修改布局、主题脚本的 `theme-color`、分享图和 [landscape.ts](src/scripts/landscape.ts) 中的点云颜色。
-- 主站样式只在主站页面加载。两个演示应用的样式分别在自己的 `style.css`，可独立调整。机械臂按简化几何模型计算，无碰撞检测或实际机构约束。没有 WebGL 2 时可使用二维投影。
+- 主站样式只在主站页面加载。三个独立应用的样式分别在自己的 `style.css`，可独立调整。机械臂按简化几何模型计算，无碰撞检测或实际机构约束。没有 WebGL 2 时可使用二维投影。
 
 ## 搜索、测试与排查
 
@@ -137,7 +167,7 @@ Astro 组件和客户端脚本使用 [`url()`](src/utils/paths.ts) 生成站内�
 | 命令 | 用途 |
 | --- | --- |
 | `npm run check` | 检查 Astro 和 TypeScript |
-| `npm run test:unit` | 测试部署前缀、运动学、导数、四元数和旋转矩阵 |
+| `npm run test:unit` | 测试文章和教程读写、路径、部署前缀、运动学、导数、四元数和旋转矩阵 |
 | `npm run build` | 生成静态站、RSS、SEO 元数据、站点地图和搜索索引 |
 | `npm run verify` | 检查本地构建结果中的 HTML、CSS、锚点、图片、站内链接、搜索清单、RSS 及站点地图，逐字节对比独立应用 |
 | `npm test` | 对构建结果运行 Chromium 交互、无障碍和布局回归测试 |
@@ -149,7 +179,7 @@ npx playwright install chromium
 npm test
 ```
 
-如果系统已有 `/usr/bin/chromium`，可直接执行 `npm test`。也可设置 `CHROMIUM_PATH` 指定浏览器，设置 `TEST_PORT` 更换端口。较慢的环境可运行 `npm test -- --workers=1`。浏览器测试使用随站示例作为交互样本，替换或删除示例后请同步更新 `tests/` 里的对应断言。自动部署只运行类型、单元和构建产物检查。
+如果系统已有 `/usr/bin/chromium`，可直接执行 `npm test`。也可设置 `CHROMIUM_PATH` 指定浏览器，设置 `TEST_PORT` 更换端口。较慢的环境可运行 `npm test -- --workers=1`。浏览器测试使用现有文章和教程作为交互样本，GitHub API 通过拦截请求模拟。更换样本后请同步更新 `tests/` 里的对应断言。自动部署只运行类型、单元和构建产物检查。
 
 ### 常见问题
 
@@ -160,7 +190,7 @@ npm test
 
 ## 新增博客
 
-在 [src/content/blog/](src/content/blog/) 中创建 `motion-notes.md`。文件名用简短的小写英文和连字符，生成路径为 `/blog/motion-notes/`。支持子目录，建议避开已使用的 `archive` 目录名。
+在 [src/content/blog/](src/content/blog/) 中创建 `motion-notes.md`。文件名用简短的小写英文和连字符，生成路径为 `/blog/motion-notes/`。在线新建时使用单层文件名，避开已保留的 `archive` 与 `page` 路由。
 
 ````markdown
 ---
@@ -171,7 +201,6 @@ category: "机器人"
 tags: ["运动学", "数值计算"]
 cover: "images/trajectory.webp"
 coverAlt: "标有控制点的轨迹曲线"
-example: true
 draft: false
 ---
 
@@ -192,9 +221,9 @@ const averageVelocity = (x2 - x1) / (t2 - t1);
 
 - `title`、`description`、`date` 和 `category` 为必填字段。`updated` 可记录最后修改日期。日期建议使用 `YYYY-MM-DD`。
 - `tags`、`cover` 和 `coverAlt` 可选。自备图片可放在 `public/images/`，推荐约 16∶9 的 WebP。
-- `example: true` 在列表、正文、归档与 RSS 中标出示例。正式文章可删去该字段。`draft: true` 的文章不生成页面，也不进入订阅或搜索。公开仓库的 Markdown 源文件仍然公开。
+- `draft: true` 的文章不生成页面，也不进入订阅或搜索。公开仓库的 Markdown 源文件仍然公开。
 - 标题使用二级和三级标题，构建时自动生成目录。主站按发布日期从新到旧排序，首页取最近三篇。
-- Markdown 中 `[文字](/tools/arm/)`、`![说明](/images/arm-lab.webp)` 这样的站内链接会自动加上部署前缀。MDX 中的 JSX 属性可用 `import { url as siteUrl } from '@/utils/paths'`，再写 `<a href={siteUrl('/apps/pathfinding/')}>寻路实验</a>`。可参考[现有 MDX 示例](src/content/blog/heuristic-search.mdx)。
+- Markdown 中 `[文字](/tools/arm/)`、`![说明](/images/arm-lab.webp)` 这样的站内链接会自动加上部署前缀。MDX 中的 JSX 属性可用 `import { url as siteUrl } from '@/utils/paths'`，再写 `<a href={siteUrl('/apps/pathfinding/')}>寻路实验</a>`。可参考[现有 MDX 文章](src/content/blog/hand-to-robot.mdx)。
 
 ## 上传和注册独立 HTML 应用
 
@@ -296,8 +325,9 @@ git push origin main
 
 [基础概念与公式速查](https://frc6487-huangzeyuan.github.io/naict/cheatsheet/) 提供 16 个算例和两页 A4 打印布局。
 
-访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、六种模型对比、四个专栏实验、八道 Python 编程题和九道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。
+访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、六种模型对比、四个专栏实验、13 道 Python 编程题和 9 道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。
 
+- [备赛教程](https://frc6487-huangzeyuan.github.io/naict/guide/) 按章节序号排列，支持按分组和标签跨页筛选。博客和教程共用 [目录逻辑](src/utils/catalog.ts) 与[阅读布局](src/layouts/Reading.astro)。
 - [模型对比](https://frc6487-huangzeyuan.github.io/naict/#models) 的数据在 `src/data/naict.ts`，能力以注明的 AlohaMini 代码版本为准。
 - [推理策略](https://frc6487-huangzeyuan.github.io/naict/#inference) 提供时间集成与延迟演示。实验使用手算示例，浏览器不会加载机器人权重。
 - [论文笔记](https://frc6487-huangzeyuan.github.io/naict/#papers) 从博客中选取分类为“论文笔记”且含 NAiCT 标签的已发布文章。正文在 `src/content/blog/`，手部重建笔记另含交互坐标示意图。

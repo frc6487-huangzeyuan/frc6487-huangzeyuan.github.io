@@ -56,10 +56,10 @@ test('Pagefind 使用构建索引搜索中文和代码，键盘进入目标页�
   const dialog = page.locator('dialog');
   await expect(dialog).toBeVisible();
   await expect(page.locator('#search-input')).toBeFocused();
-  await page.fill('#search-input', '运动学');
-  const link = page.locator('#search-results a').filter({ hasText: '从两个关节' });
+  await page.fill('#search-input', '时间集成');
+  const link = page.locator('#search-results a').filter({ hasText: '夹爪为什么晚了一拍' });
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute('href', root + 'blog/robot-arm-kinematics/');
+  await expect(link).toHaveAttribute('href', root + 'blog/act-timing/');
   expect(requests.some((s) => s.includes('/pagefind/pagefind.js'))).toBeTruthy();
   expect(requests.some((s) => s.includes('search.json'))).toBeFalsy();
   await page.fill('#search-input', '轨迹编辑器');
@@ -76,10 +76,10 @@ test('Pagefind 使用构建索引搜索中文和代码，键盘进入目标页�
   await page.keyboard.press('/');
   await page.fill('#search-input', 'zzz-no-result-000');
   await expect(page.locator('#search-status')).toContainText('没有找到');
-  await page.fill('#search-input', '运动学');
+  await page.fill('#search-input', '时间集成');
   await link.click();
-  await expect(page.locator('.prose')).toContainText('关节角');
-  await expect(page.locator('h1')).toContainText('正运动学');
+  await expect(page.locator('.prose')).toContainText('加权平均');
+  await expect(page.locator('h1')).toContainText('夹爪');
 });
 
 test('搜索资源不可达时使用静态清单', async ({ page }) => {
@@ -94,40 +94,134 @@ test('搜索资源不可达时使用静态清单', async ({ page }) => {
   await expect(page.locator('#map')).toBeVisible();
 });
 
-test('分类、标签、无匹配、目录、公式、高亮与前后文', async ({ page, context }) => {
+test('博客分页、跨页筛选、目录、公式、高亮与前后文', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-write', 'clipboard-read']);
   await page.goto('blog/');
-  const total = await page.locator('[data-item]').count();
-  await page.getByRole('button', { name: '机器人', exact: true }).click();
+  // 现有 3 篇 NAiCT 论文笔记，每页 2 篇：第 1 页 act-timing、diffusion-and-flow。
+  await expect(page.locator('[data-item]:visible')).toHaveCount(2);
+  const pager = page.locator('nav.pagination');
+  await expect(pager).toBeVisible();
+  await expect(pager.locator('[aria-current="page"]')).toHaveText('1');
+  await expect(pager.locator('.prev')).toHaveCount(0);
+  await expect(pager.locator('a.next')).toHaveAttribute('href', root + 'blog/page/2/');
+  await expect(pager).toHaveAttribute('data-pagefind-ignore', '');
+  // 跨页筛选汇总所有卡片，清除后回到原页。
+  await page.getByRole('button', { name: '论文笔记', exact: true }).click();
+  await expect(page.locator('article:visible')).toHaveCount(3);
+  await expect(pager).toBeHidden();
+  await page.selectOption('#tag', 'HaMeR');
   await expect(page.locator('article:visible')).toHaveCount(1);
-  await page.selectOption('#tag', 'A*');
-  await expect(page.locator('#filter-empty')).toBeVisible();
+  await expect(page.locator('article:visible')).toContainText('手部');
+  await page.goBack();
+  await expect(page.locator('article:visible')).toHaveCount(3);
   await page.click('#clear-filters');
-  await expect(page.locator('[data-item]:visible')).toHaveCount(total);
-  await page.click('.tags a:text-is("#运动学")');
-  await expect(page.locator('#tag')).toHaveValue('运动学');
-  await page.locator('article:visible h3 a').click();
-  await expect(page.locator('.example')).toContainText('示例');
+  await expect(page.locator('[data-item]:visible')).toHaveCount(2);
+  // 卡片标签链接带 ?tag=，进入后只留下对应文章。
+  await page.click('.tags a:text-is("#ACT")');
+  await expect(page.locator('#tag')).toHaveValue('ACT');
+  await expect(page.locator('article:visible')).toHaveCount(1);
+  await expect(page.locator('article:visible h2 a')).toContainText('夹爪');
+  await page.locator('article:visible h2 a').click();
   await expect(page.locator('.katex-display').first()).toBeVisible();
-  await expect(page.locator('.prose pre.astro-code')).toBeVisible();
+  await expect(page.locator('h1')).toContainText('夹爪');
   await page.locator('.toc a').nth(2).click();
   await expect(page.locator('.toc a').nth(2)).toHaveAttribute('aria-current', 'location');
+  // 相邻文章：上一篇是 diffusion-and-flow，再点下一篇回到 act-timing。
+  await page.getByText('上一篇', { exact: true }).click();
+  await expect(page.locator('h1')).toContainText('Diffusion Policy');
+  await expect(page.locator('.prose pre.astro-code')).toBeVisible();
   await page.getByRole('button', { name: '复制代码' }).click();
   await expect(page.locator('.code-block button')).toHaveText('已复制');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('function forward(');
-  await page.getByText('上一篇', { exact: true }).click();
-  await expect(page.locator('h1')).toContainText('弧长采样');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('def executable_slice(');
   await page.getByText('下一篇', { exact: true }).click();
-  await expect(page.locator('h1')).toContainText('正运动学');
+  await expect(page.locator('h1')).toContainText('夹爪');
+  // 文章头部的标签链接回到博客列表并按标签筛选。
   await page.locator('.article-header .tag').first().click();
-  await expect(page.locator('#tag')).toHaveValue('运动学');
-  await page.getByText('文章归档', { exact: true }).click();
-  await expect(page.locator('.archive-link')).toHaveCount(total);
+  await expect(page.locator('#tag')).toHaveValue('NAiCT');
+  // 归档列出全部 3 篇；最后一篇是 hand-to-robot，含表格、公式和站内链接。
+  await page.getByRole('link', { name: '文章归档', exact: true }).click();
+  await expect(page.locator('.archive-link')).toHaveCount(3);
   await page.locator('.archive-link').last().click();
+  await expect(page.locator('h1')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
   await expect(page.locator('.prose table')).toBeVisible();
   await expect(page.locator('.prose .katex-display')).toBeVisible();
   await page.locator('.prose a').last().click();
-  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('h1')).toContainText('夹爪');
+});
+
+test('博客分页跳转、边界状态与第 2 页筛选', async ({ page }) => {
+  await page.goto('blog/');
+  await page.locator('nav.pagination a.next').click();
+  await expect(page).toHaveURL(root + 'blog/page/2/');
+  await expect(page.locator('[data-item]:visible')).toHaveCount(1);
+  await expect(page.locator('article:visible h2 a')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
+  const pager = page.locator('nav.pagination');
+  await expect(pager.locator('[aria-current="page"]')).toHaveText('2');
+  await expect(pager.locator('.next')).toHaveCount(0);
+  await expect(pager.locator('a.prev')).toHaveAttribute('href', root + 'blog/');
+  // 页码 1 指向 /blog/，不生成重复的 /blog/page/1/。
+  await expect(pager.locator('a.page', { hasText: '1' })).toHaveAttribute('href', root + 'blog/');
+  // 选择第 1 页的标签也能直接到达该文章。
+  await page.selectOption('#tag', 'ACT');
+  await expect(page.locator('article:visible h2')).toContainText('夹爪');
+  await page.click('#clear-filters');
+  await page.selectOption('#tag', 'HaMeR');
+  await expect(page.locator('article:visible')).toHaveCount(1);
+  await page.locator('article:visible h2 a').click();
+  await expect(page.locator('h1')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
+  await expect(page.locator('.prose table')).toBeVisible();
+  // 第 1 页路由不重复生成。
+  const duplicate = await page.request.get('blog/page/1/');
+  expect(duplicate.status()).toBe(404);
+});
+
+test('教程分页、部分筛选与章节跳转', async ({ page }) => {
+  await page.goto('naict/guide/');
+  // 10 章、每页 6 章：第 1 页 01–06，第 2 页 07–10。
+  const cards = page.locator('.guide-card:visible');
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first()).toContainText('01');
+  await expect(cards.last()).toContainText('06');
+  const pager = page.locator('nav.pagination');
+  await expect(pager).toBeVisible();
+  await expect(pager.locator('[aria-current="page"]')).toHaveText('1');
+  await expect(pager.locator('.prev')).toHaveCount(0);
+  await expect(pager.locator('a.next')).toHaveAttribute('href', root + 'naict/guide/page/2/');
+  await page.getByRole('button', { name: '云端', exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText('08');
+  await expect(pager).toBeHidden();
+  await page.selectOption('#tag', '舵机');
+  await expect(page.locator('#filter-empty')).toBeVisible();
+  await page.click('#clear-filters');
+  await page.getByRole('button', { name: '准备', exact: true }).click();
+  await expect(page.locator('.guide-card:visible')).toHaveCount(2);
+  await page.locator('.guide-card:visible h2').first().click();
+  await expect(page).toHaveURL(root + 'naict/guide/01-robot-and-stack/');
+  await expect(page.locator('h1')).toHaveText('认识设备与软件栈');
+  await page.locator('.back-link').click();
+  await expect(page).toHaveURL(root + 'naict/guide/');
+  // 翻到第 2 页。
+  await page.locator('nav.pagination a.next').click();
+  await expect(page).toHaveURL(root + 'naict/guide/page/2/');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.first()).toContainText('07');
+  await expect(cards.last()).toContainText('10');
+  await expect(pager.locator('[aria-current="page"]')).toHaveText('2');
+  await expect(pager.locator('.next')).toHaveCount(0);
+  await expect(pager.locator('a.prev')).toHaveAttribute('href', root + 'naict/guide/');
+  await expect(pager.locator('a.page', { hasText: '1' })).toHaveAttribute('href', root + 'naict/guide/');
+  await page.getByRole('button', { name: '数据', exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('05');
+  await page.click('#clear-filters');
+  await page.locator('.guide-card h2', { hasText: '比赛日流程与检查表' }).click();
+  await expect(page).toHaveURL(root + 'naict/guide/10-competition-day/');
+  await expect(page.locator('h1')).toHaveText('比赛日流程与检查表');
+  await expect(page.locator('.back-link')).toHaveAttribute('href', root + 'naict/guide/page/2/');
+  await expect(page.locator('.edit-page')).toHaveAttribute('href', root + 'admin/?file=src%2Fcontent%2Fguide%2F10-competition-day.md');
+  const duplicate = await page.request.get('naict/guide/page/1/');
+  expect(duplicate.status()).toBe(404);
 });
 
 test('项目筛选与独立应用原生导航', async ({ page }) => {
@@ -141,8 +235,8 @@ test('项目筛选与独立应用原生导航', async ({ page }) => {
   await expect(page.locator('iframe')).toHaveCount(0);
   await page.locator('header a').click();
   await page.getByRole('button', { name: '人工智能' }).click();
-  await expect(page.locator('.app:visible')).toHaveCount(1);
-  await page.locator('.app:visible').click();
+  await expect(page.locator('.app:visible')).toHaveCount(2);
+  await page.locator('.app:visible').filter({ hasText: '网格寻路实验' }).click();
   await expect(page.locator('#map')).toBeVisible();
 });
 
@@ -175,7 +269,8 @@ test.describe('静态阅读', () => {
     await expect(page.locator('.search-trigger')).toBeHidden();
     await page.locator('#main-nav').getByText('博客').click();
     await expect(page.locator('.filters')).toBeHidden();
-    await page.locator('article h3 a').first().click();
+    await expect(page.locator('nav.pagination')).toBeVisible();
+    await page.locator('article:visible h2 a').first().click();
     await expect(page.locator('.prose')).toBeVisible();
     await page.locator('#main-nav').getByText('应用').click();
     await expect(page.locator('.app').first()).toBeVisible();

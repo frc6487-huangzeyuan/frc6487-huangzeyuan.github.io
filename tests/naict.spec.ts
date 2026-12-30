@@ -47,3 +47,69 @@ test('专栏、原文笔记与可运行练习相互连通', async ({ page }) => 
     await expect(page.locator('#result')).toContainText('已通过全部');
   }
 });
+
+test('算法练习可通过，编辑器提供语法高亮且可正常输入', async ({ page }) => {
+  await page.goto('naict/');
+  const select = page.locator('#task');
+  const editor = page.locator('#editor');
+  const code = page.locator('#highlight-code');
+
+  await expect(select.locator('option')).toHaveCount(13);
+  await select.selectOption('8');
+  await expect(page.locator('#prompt')).toContainText('加权平均');
+  await expect(editor).toHaveValue(/def ensemble/);
+  await expect(code.locator('.tok-keyword')).not.toHaveCount(0);
+  await expect(code.locator('.tok-def')).toHaveText('ensemble');
+  await expect(code.locator('.tok-comment')).toContainText('# 在这里完成函数');
+
+  await page.click('#run');
+  await expect(page.locator('#result')).toContainText('请检查返回值和边界条件');
+
+  await page.locator('#answer summary').click();
+  await page.fill('#editor', await page.locator('#solution').innerText());
+  await expect(code.locator('.tok-comment')).toHaveCount(0);
+  await expect(code.locator('.tok-number')).not.toHaveCount(0);
+  await expect(code.locator('.tok-op')).not.toHaveCount(0);
+  await page.click('#run');
+  await expect(page.locator('#result')).toContainText('已通过全部 5 组测试');
+  await expect(page.locator('#passed')).toContainText('已通过 1 / 13');
+
+  const sample = 'x = "a<b & \'c\'"  # 注释 <script>\nif x:\n    return 42';
+  await page.fill('#editor', sample);
+  await expect(editor).toHaveValue(sample);
+  await expect(code.locator('.tok-string').first()).toHaveText('"a<b & \'c\'"');
+  await expect(code.locator('.tok-comment')).toHaveText('# 注释 <script>');
+  await expect(code.locator('script')).toHaveCount(0);
+  await expect(code.locator('.tok-number').last()).toHaveText('42');
+
+  const longCode = Array.from({ length: 40 }, (_, i) => 'x' + i + ' = ' + i).join('\n');
+  await page.fill('#editor', longCode);
+  const scrolled = await page.evaluate(() => {
+    const ed = document.getElementById('editor') as HTMLTextAreaElement;
+    const pre = document.getElementById('highlight') as HTMLElement;
+    ed.scrollTop = 240;
+    ed.dispatchEvent(new Event('scroll'));
+    return { ed: ed.scrollTop, pre: pre.scrollTop };
+  });
+  expect(scrolled.ed).toBeGreaterThan(0);
+  expect(scrolled.pre).toBe(scrolled.ed);
+
+  await page.click('#reset');
+  await expect(editor).toHaveValue(/def ensemble/);
+  await expect(code.locator('.tok-keyword')).not.toHaveCount(0);
+
+  for (const [id, name, count] of [
+    ['9', 'window_max', 5],
+    ['10', 'min_steps', 7],
+    ['11', 'rtc_stats', 6],
+    ['12', 'denoise', 5],
+  ] as const) {
+    await select.selectOption(id);
+    await expect(editor).toHaveValue(new RegExp('def ' + name));
+    await page.locator('#answer summary').click();
+    await page.fill('#editor', await page.locator('#solution').innerText());
+    await page.click('#run');
+    await expect(page.locator('#result')).toContainText('已通过全部 ' + count + ' 组测试');
+  }
+  await expect(page.locator('#passed')).toContainText('已通过 5 / 13');
+});

@@ -4,8 +4,9 @@ import { url } from '@/utils/paths';
 import type { Project } from '@/data/projects';
 interface Props {
   project: Project;
+  heading?: 'h2' | 'h3';
 }
-const { project: p } = Astro.props;
+const { project: p, heading: Heading = 'h2' } = Astro.props;
 ---
 
 <a class="project" data-item={p.category} href={url('/projects/' + p.slug + '/')}>
@@ -20,10 +21,10 @@ const { project: p } = Astro.props;
     />
   </div>
   <div class="flex justify-between items-center gap-2 mt-5">
-    <h3>
+    <Heading class="title">
       {p.name}
       <span>{p.title}</span>
-    </h3>
+    </Heading>
     <ArrowUpRight size={19} />
   </div>
   <p>{p.summary}</p>
@@ -40,7 +41,7 @@ const { project: p } = Astro.props;
     flex-direction: column;
     min-width: 0;
   }
-  h3 {
+  .title {
     font-size: 1.22rem;
     font-weight: 630;
     display: flex;
@@ -49,7 +50,7 @@ const { project: p } = Astro.props;
     column-gap: 0.6rem;
     letter-spacing: -0.028em;
   }
-  h3 span {
+  .title span {
     font-size: 0.96rem;
     font-weight: 500;
     color: var(--secondary);
@@ -62,7 +63,7 @@ const { project: p } = Astro.props;
   .project:hover :global(svg) {
     transform: translate(2px, -2px);
   }
-  .project:hover h3,
+  .project:hover .title,
   .project:hover :global(svg) {
     color: var(--accent);
   }
@@ -75,7 +76,7 @@ const { project: p } = Astro.props;
     text-wrap: pretty;
   }
   @container (max-width:16rem) {
-    h3 {
+    .title {
       flex-direction: column;
       align-items: flex-start;
       row-gap: 0.25rem;

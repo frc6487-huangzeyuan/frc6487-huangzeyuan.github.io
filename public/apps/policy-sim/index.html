@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f8fb" />
+    <meta
+      name="description"
+      content="用离散 tick 模拟动作块执行、推理延迟、RTC 与时间集成，观察夹爪实际动作相对理想轨迹的滞后。"
+    />
+    <meta property="og:title" content="策略执行模拟器 · Policy Sim" />
+    <meta property="og:type" content="website" />
+    <meta property="og:description" content="比较同步执行、RTC 与时间集成在固定控制频率下的动作交接。" />
+    <title>策略执行模拟器 · Policy Sim</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./script.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="../">← 独立应用</a>
+      <span class="signature">POLICY SIM</span>
+    </header>
+    <main data-pagefind-body data-pagefind-meta="type:应用">
+      <div class="heading">
+        <p class="eyebrow">NAiCT 备赛专栏 · 教学实验</p>
+        <h1 data-pagefind-meta="title">策略执行模拟器</h1>
+        <p class="subtitle" data-pagefind-meta="description">
+          固定控制频率下，动作块怎样在推理延迟、队列交接与时间集成中变成夹爪的实际动作？
+        </p>
+      </div>
+      <noscript>
+        <p class="noscript">请启用 JavaScript 以运行策略执行模拟。</p>
+      </noscript>
+
+      <section class="panel controls" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="controls-title">参数与预设</h2>
+            <p class="panel-sub">先选一个场景，再微调参数；所有读数与画布会立即重算。</p>
+          </div>
+        </div>
+        <div class="preset-bar" role="group" aria-label="参数预设">
+          <span class="preset-label">预设</span>
+          <button type="button" class="preset-btn" id="preset-sync" data-preset="sync" aria-pressed="true">
+            同步 · 执行 6 步
+          </button>
+          <button type="button" class="preset-btn" id="preset-sync-one" data-preset="syncOne" aria-pressed="false">
+            同步 · 执行 1 步（每步重规划）
+          </button>
+          <button type="button" class="preset-btn" id="preset-sync-gap" data-preset="syncGap" aria-pressed="false">
+            同步 · 块耗尽
+          </button>
+          <button type="button" class="preset-btn" id="preset-rtc" data-preset="rtc" aria-pressed="false">
+            RTC · 180 ms 延迟
+          </button>
+          <button type="button" class="preset-btn" id="preset-rtc-gap" data-preset="rtcGap" aria-pressed="false">
+            RTC · 阈值不足
+          </button>
+          <button type="button" class="preset-btn" id="preset-ensemble" data-preset="ensemble" aria-pressed="false">
+            时间集成 m=0
+          </button>
+          <button type="button" class="reset-btn" id="reset">恢复默认</button>
+        </div>
+
+        <div class="control-grid">
+          <div class="control-group" role="group" aria-labelledby="group-timing">
+            <h3 id="group-timing">频率与动作块</h3>
+            <div class="field">
+              <div class="field-head">
+                <label for="fps">控制频率</label>
+                <span class="pill" id="tick-period">50 ms / tick</span>
+              </div>
+              <select id="fps" aria-describedby="fps-hint">
+                <option value="10">10 Hz</option>
+                <option value="20" selected>20 Hz</option>
+                <option value="30">30 Hz</option>
+              </select>
+              <p class="hint" id="fps-hint">固定控制周期；切换频率会改变每个 tick 的毫秒长度与延迟取整。</p>
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="K">预测块长 K</label>
+                <output id="K-value" for="K">16</output>
+              </div>
+              <input id="K" type="range" min="1" max="100" step="1" value="16" aria-describedby="K-hint" />
+              <p class="hint" id="K-hint">每次推理预测未来多少步（1–100）。块长决定一块能覆盖多远的未来。</p>
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="n">每次执行步数 n_action_steps</label>
+                <output id="n-value" for="n">6</output>
+              </div>
+              <input id="n" type="range" min="1" max="16" step="1" value="6" aria-describedby="n-hint" />
+              <p class="hint" id="n-hint">每块计划执行多少步后再重规划；范围 1–K。</p>
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="latency">推理延迟</label>
+                <output id="latency-value" for="latency">180 ms</output>
+              </div>
+              <input
+                id="latency"
+                type="range"
+                min="0"
+                max="500"
+                step="10"
+                value="180"
+                aria-describedby="latency-hint"
+              />
+              <p class="hint" id="latency-hint">固定延迟；当前每 tick 50 ms，向上取整占 4 个 tick。</p>
+            </div>
+          </div>
+
+          <div class="control-group" role="group" aria-labelledby="group-handoff">
+            <h3 id="group-handoff">交接与时间集成</h3>
+            <div class="switch-row">
+              <div class="switch-copy">
+                <label for="rtc">启用 RTC（Real-Time Chunking）</label>
+                <p class="hint" id="rtc-hint">后台计算期间继续执行旧块；新块到达后跳过已过期的前缀。</p>
+              </div>
+              <input id="rtc" class="switch" type="checkbox" role="switch" aria-describedby="rtc-hint" />
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="threshold">RTC 提前启动阈值（剩余步数）</label>
+                <output id="threshold-value" for="threshold">4 步</output>
+              </div>
+              <input
+                id="threshold"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="4"
+                aria-describedby="threshold-hint"
+              />
+              <p class="hint" id="threshold-hint">
+                仅 RTC 生效：剩余步数 ≤ 阈值时启动下一轮推理。阈值 ≥ 延迟 4 tick 时可无缝衔接；更小会因旧块耗尽出现空档。
+              </p>
+            </div>
+            <div class="switch-row">
+              <div class="switch-copy">
+                <label for="ensemble">启用时间集成（Temporal Ensemble）</label>
+                <p class="hint" id="ensemble-hint">
+                  把同一目标时刻来自多个动作块的预测加权融合；通常搭配 n_action_steps=1。
+                </p>
+              </div>
+              <input
+                id="ensemble"
+                class="switch"
+                type="checkbox"
+                role="switch"
+                aria-describedby="ensemble-hint"
+              />
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="ensemble-m">时间集成系数 m</label>
+                <output id="m-value" for="ensemble-m">m = 0.00</output>
+              </div>
+              <input
+                id="ensemble-m"
+                type="range"
+                min="-1"
+                max="1"
+                step="0.05"
+                value="0"
+                aria-describedby="m-hint"
+              />
+              <p class="hint" id="m-hint">
+                权重 ∝ exp(−m·i)，i=0 为最旧预测；当前 m=0.00 为等权平均。
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel stats" aria-labelledby="stats-title">
+        <div class="panel-head">
+          <h2 id="stats-title">实时读数</h2>
+          <p class="panel-sub">6 s 模拟窗口 · 数值随参数即时更新</p>
+        </div>
+        <dl class="stats-grid">
+          <div class="stat-card">
+            <dt>总 tick 数</dt>
+            <dd class="stat-value"><strong id="stat-ticks">120</strong><span class="unit">tick</span></dd>
+            <dd class="stat-sub" id="stat-duration">6.0 s · 20 Hz</dd>
+          </div>
+          <div class="stat-card">
+            <dt>空档 tick 数</dt>
+            <dd class="stat-value"><strong id="stat-gaps">0</strong><span class="unit">tick</span></dd>
+            <dd class="stat-sub" id="stat-gap-ratio">占 0.0%</dd>
+          </div>
+          <div class="stat-card">
+            <dt>动作滞后（平均 / 最大）</dt>
+            <dd class="stat-value">
+              <strong id="stat-lag">0.0 / 0.0</strong><span class="unit">tick</span>
+            </dd>
+            <dd class="stat-sub" id="stat-lag-ms">0 / 0 ms</dd>
+          </div>
+          <div class="stat-card">
+            <dt>每次生成平均覆盖</dt>
+            <dd class="stat-value"><strong id="stat-coverage">0.0</strong><span class="unit">tick / 次</span></dd>
+            <dd class="stat-sub">总 tick ÷ 推理次数</dd>
+          </div>
+          <div class="stat-card">
+            <dt>推理次数</dt>
+            <dd class="stat-value"><strong id="stat-inferences">0</strong><span class="unit">次</span></dd>
+            <dd class="stat-sub">窗口内发起的生成次数</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="chart-stack">
+        <section class="panel chart-panel" aria-labelledby="timeline-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="timeline-title">执行时间轴</h2>
+              <p class="panel-sub">每个 tick 的动作来源、推理 busy、交接时跳过的过期步数与时间集成权重。</p>
+            </div>
+            <span class="pill" id="timeline-window">显示前 46 个 tick</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas
+              id="timeline"
+              width="1100"
+              height="260"
+              tabindex="0"
+              aria-label="策略执行时间轴：显示每个控制周期是执行旧块、新块到达、推理中、跳过过期步数、空档还是时间集成加权"
+              aria-describedby="timeline-desc tick-detail"
+              >时间轴需要支持 Canvas 的浏览器；上方读数面板仍会显示统计结果。</canvas
+            >
+          </div>
+          <ul class="legend" aria-label="时间轴图例">
+            <li><span class="swatch swatch-old" aria-hidden="true"></span>旧块执行</li>
+            <li><span class="swatch swatch-new" aria-hidden="true"></span>新块到达并执行</li>
+            <li><span class="swatch swatch-busy" aria-hidden="true"></span>推理中（busy）</li>
+            <li><span class="swatch swatch-skip" aria-hidden="true"></span>跳过过期步数</li>
+            <li><span class="swatch swatch-gap" aria-hidden="true"></span>空档（gap）</li>
+            <li><span class="swatch swatch-ensemble" aria-hidden="true"></span>时间集成加权（分段为块权重）</li>
+          </ul>
+          <p class="tick-detail" id="tick-detail" aria-live="polite">
+            将鼠标移到时间轴上，或聚焦后按 ← / → 方向键，查看单个 tick 的详情。
+          </p>
+          <p class="sr-only" id="timeline-desc">时间轴说明将在计算后更新。</p>
+        </section>
+
+        <section class="panel chart-panel" aria-labelledby="trace-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="trace-title">夹爪轨迹对比</h2>
+              <p class="panel-sub">合成目标轨迹含一次快速开合；实际动作按每个 tick 的离散命令绘制成台阶线。</p>
+            </div>
+            <span class="pill" id="trace-mode">同步模式</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas
+              id="trace"
+              width="1100"
+              height="310"
+              role="img"
+              aria-label="夹爪开度随时间变化的折线图，对比理想目标轨迹与实际执行动作"
+              aria-describedby="trace-desc"
+              >轨迹图需要支持 Canvas 的浏览器；读数面板仍会显示滞后与空档统计。</canvas
+            >
+          </div>
+          <ul class="legend" aria-label="轨迹图图例">
+            <li><span class="swatch swatch-target" aria-hidden="true"></span>理想动作（目标轨迹）</li>
+            <li><span class="swatch swatch-actual" aria-hidden="true"></span>实际执行动作</li>
+            <li><span class="swatch swatch-gap-bar" aria-hidden="true"></span>空档：保持上一步</li>
+          </ul>
+          <p class="sr-only" id="trace-desc">轨迹说明将在计算后更新。</p>
+        </section>
+      </div>
+
+      <section class="panel notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">假设与边界</h2>
+        <p class="formula">
+          延迟占用 tick 数：d = ⌈延迟(ms) ÷ (1000 / fps)⌉　·　时间集成权重：w<sub>i</sub> = exp(−m·i) /
+          Σ<sub>j</sub> exp(−m·j)
+        </p>
+        <ul>
+          <li>
+            <strong>固定时间窗与首块。</strong>
+            模拟窗口为 6 s，总 tick 数 = 6 × 控制频率。窗口开始时已有一块在窗口前 d 个 tick 生成的首块（tick 0
+            到达），避免冷启动差异；首块不计入“推理次数”，读数统计窗口内发起的推理。
+          </li>
+          <li>
+            <strong>固定延迟与动作块预测。</strong>
+            推理延迟按 tick 向上取整，不模拟真实神经网络耗时波动、首次启动/预热、排队、网络传输或观测延迟。每个动作块从生成 tick
+            的夹爪观测出发，按当时趋势做衰减线性外推；它不会预知之后的快速开合，因此旧块和旧预测会在快速变化处滞后。
+          </li>
+          <li>
+            <strong>同步交接。</strong>
+            每块执行 n 步，并在块开始后第 max(0, n − d) 个 tick 发起下一轮，使新块尽量在旧块执行完时到达。新块到达后从第 0
+            步开始，不跳过过期前缀；若延迟大于 n，旧块耗尽后只能保持最后一步，产生空档与台阶。
+          </li>
+          <li>
+            <strong>RTC 交接。</strong>
+            仅开启 RTC 后使用提前启动阈值：剩余可执行步数 ≤ 阈值时后台推理；新块到达后先跳过 d
+            个过期前缀，再继续执行最多 n 步。阈值 ≥ d 时可无缝衔接；阈值小于 d 时旧块会先耗尽并出现空档；阈值大于 d
+            会提高重规划频率。
+          </li>
+          <li>
+            <strong>时间集成。</strong>
+            每 n 步发起一次新推理（经典 ACT/AM-ACT 取 n=1），每个 tick 对所有覆盖当前时刻的预测块按 exp(−m·i)
+            加权，i=0 为最旧预测；m=0 等权，m&gt;0 偏向较早预测，m&lt;0 偏向最新预测。开启时间集成时 RTC 不参与计算。
+          </li>
+          <li>
+            <strong>滞后口径。</strong>
+            同步与 RTC 的动作滞后 = 当前 tick − 被执行动作对应的目标 tick；空档保持按上一条动作的目标时刻继续累计；时间集成取各预测块观测年龄（当前
+            tick − 生成 tick）的加权平均。
+          </li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

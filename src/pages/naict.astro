@@ -1,7 +1,9 @@
 ---
 import Site from '@/layouts/Site.astro';
 import PolicyGuide from '@/components/PolicyGuide.astro';
+import { getGuide } from '@/utils/guide';
 import { url } from '@/utils/paths';
+const chapters = await getGuide();
 const sections = [
   ['s0', '备赛路线'],
   ['s1', 'AI 基础'],
@@ -162,10 +164,20 @@ const quiz = [
         </a>
       ))}
     </nav>
-    <a class="sheet-link" href={url('naict/cheatsheet/')}>
-      <strong>基础概念与公式速查 ↗</strong>
-      <span>16 个算例 · 可打印 A4 双页</span>
-    </a>
+    <div class="entry-links">
+      <a class="sheet-link" href={url('naict/guide/')}>
+        <strong>整套备赛教程 ↗</strong>
+        <span>{chapters.length} 章 · 从认识设备、采集数据到训练与评估</span>
+      </a>
+      <a class="sheet-link" href={url('naict/cheatsheet/')}>
+        <strong>基础概念与公式速查 ↗</strong>
+        <span>16 个算例 · 可打印 A4 双页</span>
+      </a>
+      <a class="sheet-link" href={url('apps/policy-sim/')}>
+        <strong>策略执行模拟器 ↗</strong>
+        <span>拖动块长、延迟与 RTC，看队列怎样衔接</span>
+      </a>
+    </div>
     <section id="s0">
       <small>01　/　ROADMAP</small>
       <h2>从一次示范到独立完成</h2>
@@ -173,7 +185,7 @@ const quiz = [
         高中组建议先读《LeRobot-Aloha培训课程》，弄清双臂如何接收指令、采集示范和执行策略。再读《LeRobot培训教程》，用单臂任务练习数据管理与评估。最后读《仪电智算云
         Aloha 离线训练 CLI》，练习提交训练、查看日志和取回模型。
       </p>
-      <p>每完成一项，先让队友用你的记录复现一遍。以下是学习建议，比赛要求以当届规程为准。</p>
+      <p>每完成一项，先让队友用你的记录复现一遍。</p>
       <div class="grid2">
         {steps.map(([title, body, goal]) => (
           <article>
@@ -223,7 +235,7 @@ const quiz = [
       <h2>一次预测多少步？</h2>
       <p>
         ACT 用 Transformer
-        结合多路图像和机器人状态，一次预测一段动作。相邻预测块可以重叠，对同一时刻的多个预测加权融合称为时间集成。下图用一条合成轨迹演示取窗口的过程。
+        结合多路图像和机器人状态，一次预测一段动作。相邻预测块可以重叠，对同一时刻的多个预测加权融合称为时间集成。下图演示沿时间轴取窗口的过程。
       </p>
       <article>
         <h3>实验二　沿时间轴移动观察点</h3>
@@ -248,11 +260,12 @@ const quiz = [
     <PolicyGuide />
     <section id="s3">
       <small>07　/　PYTHON LAB</small>
-      <h2>用 Python 处理示范数据</h2>
+      <h2>用 Python 处理示范数据与算法</h2>
       <p>
-        从列表、循环和条件判断开始。选择题目，修改函数，再运行测试。代码通过浏览器本地的 Skulpt 执行，支持
-        Python 3 的常用语法子集，无需安装环境。最后两题可以用来检验你对 Diffusion 动作窗口与 RTC
-        延迟的理解。
+        共 13 题，前 8 题是基础练习，从列表、循环和条件判断开始；后 5 题是算法练习，覆盖时间集成加权平均、单调队列、网格最短路径、多轮 RTC
+        缺口统计和带裁剪的去噪更新。选择题目，修改函数，再运行测试。代码通过浏览器本地的 Skulpt
+        执行，支持 Python 3 的常用语法子集，无需安装环境。第 7、8 题仍可用于检验你对 Diffusion
+        动作窗口与 RTC 延迟的理解，第 11 题把单轮缺口推广到多轮队列。
       </p>
       <article id="lab" data-worker={url('/naict/runner.js')}>
         <span id="exercise-window"></span>
@@ -260,7 +273,10 @@ const quiz = [
         <select id="task" aria-label="编程题目"></select>
         <p id="prompt"></p>
         <pre id="example"></pre>
-        <textarea spellcheck="false" id="editor" aria-label="Python 编辑器" rows="8"></textarea>
+        <div class="editor-wrap">
+          <pre id="highlight" aria-hidden="true"><code id="highlight-code"></code></pre>
+          <textarea spellcheck="false" id="editor" aria-label="Python 编辑器" rows="8"></textarea>
+        </div>
         <div class="row">
           <button id="run">▶ 运行测试</button>
           <button id="reset">重置本题</button>
@@ -296,7 +312,7 @@ const quiz = [
         按高中组 README 的材料分类整理。单臂标定、采集和推理参考《LeRobot培训教程》第 30–53
         页，双臂映射、回放和训练参考《LeRobot-Aloha培训课程》第 42–68
         页。云端存储、离线权重和训练日志参考《仪电智算云 Aloha 离线训练 CLI》第 10–24、28–34
-        页。练习均使用教学示例数据。
+        页。
       </p>
       <a href="https://huggingface.co/docs/lerobot/act">LeRobot ACT 文档 ↗</a>{' '}
       <a href="https://github.com/tonyzhaozh/act">ACT 原始实现 ↗</a>{' '}
@@ -306,17 +322,27 @@ const quiz = [
 </Site>
 <script src="../scripts/naict.js"></script>
 <style>
+  .entry-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
   .sheet-link {
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 18px;
+    gap: 6px;
     background: var(--wash, var(--soft));
     border: 1px solid var(--border);
     color: var(--accent);
     padding: 14px 20px;
     border-radius: 10px;
-    margin-top: 16px;
+  }
+  @media (max-width: 860px) {
+    .entry-links {
+      grid-template-columns: 1fr;
+    }
   }
   .sheet-link:hover {
     border-color: var(--accent);
@@ -500,6 +526,119 @@ const quiz = [
   textarea {
     background: var(--bg);
     resize: vertical;
+  }
+  .editor-wrap {
+    position: relative;
+    margin-block: 12px;
+  }
+  .editor-wrap textarea,
+  .editor-wrap pre {
+    box-sizing: border-box;
+    scrollbar-width: none;
+    width: 100%;
+    min-height: 12.2rem;
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    tab-size: 4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .editor-wrap textarea::-webkit-scrollbar,
+  .editor-wrap pre::-webkit-scrollbar {
+    display: none;
+  }
+  .editor-wrap pre {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .editor-wrap code {
+    display: block;
+    font: inherit;
+    color: inherit;
+    white-space: inherit;
+    overflow-wrap: inherit;
+  }
+  .editor-wrap textarea {
+    position: relative;
+    z-index: 1;
+    display: block;
+    resize: vertical;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--text);
+    -webkit-text-fill-color: transparent;
+  }
+  .editor-wrap textarea:focus-visible {
+    outline: none;
+  }
+  .editor-wrap textarea::selection {
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  .editor-wrap:focus-within textarea {
+    border-color: var(--accent);
+  }
+  .editor-wrap:focus-within pre {
+    border-color: var(--accent);
+  }
+  #highlight :global(.tok-keyword) {
+    color: var(--violet);
+    font-weight: 600;
+  }
+  #highlight :global(.tok-string) {
+    color: var(--blue);
+  }
+  #highlight :global(.tok-comment) {
+    color: var(--muted);
+    font-style: italic;
+  }
+  #highlight :global(.tok-number) {
+    color: var(--accent);
+  }
+  #highlight :global(.tok-func),
+  #highlight :global(.tok-def) {
+    color: var(--accent-strong);
+  }
+  #highlight :global(.tok-builtin) {
+    color: var(--blue);
+  }
+  #highlight :global(.tok-op) {
+    color: var(--secondary);
+  }
+  #highlight :global(.tok-punct) {
+    color: var(--muted);
+  }
+  :global([data-theme='light']) #highlight :global(.tok-keyword) {
+    color: #7a3fb8;
+  }
+  :global([data-theme='light']) #highlight :global(.tok-string) {
+    color: #0b6b5e;
+  }
+  :global([data-theme='light']) #highlight :global(.tok-comment) {
+    color: #5d6f8f;
+  }
+  :global([data-theme='light']) #highlight :global(.tok-number) {
+    color: #b0431b;
+  }
+  :global([data-theme='light']) #highlight :global(.tok-func),
+  :global([data-theme='light']) #highlight :global(.tok-def) {
+    color: #2447b8;
+  }
+  :global([data-theme='light']) #highlight :global(.tok-builtin) {
+    color: #00786e;
+  }
+  :global([data-theme='light']) #highlight :global(.tok-op) {
+    color: #34486a;
   }
   button:hover,
   button[aria-pressed='true'] {

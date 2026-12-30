@@ -1,26 +1,29 @@
 ---
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import { postLink, type Post } from '@/utils/blog';
+import { pageOf } from '@/utils/catalog';
 import { dateText, url } from '@/utils/paths';
 interface Props {
   posts: Post[];
   expanded?: boolean;
+  current?: number;
 }
-const { posts, expanded = false } = Astro.props;
+const { posts, expanded = false, current = 1 } = Astro.props;
+const Heading = expanded ? 'h2' : 'h3';
 ---
 
 <div class:list={['post-list', { expanded }]}>
-  {posts.map((post) => (
-    <article data-item={post.data.category} data-tags={JSON.stringify(post.data.tags)}>
+  {posts.map((post, index) => (
+    <article data-page={expanded ? pageOf(index, 'blog') : undefined}
+      hidden={expanded && current !== pageOf(index, 'blog')} data-item={post.data.category} data-tags={JSON.stringify(post.data.tags)}>
       <div class="info">
         <div class="meta flex items-center flex-wrap gap-x-4 gap-y-1">
           <time datetime={post.data.date.toISOString()}>{dateText(post.data.date)}</time>
           <span>{post.data.category}</span>
-          {post.data.example && <span class="example">示例文章</span>}
         </div>
-        <h3>
+        <Heading>
           <a href={postLink(post)}>{post.data.title}</a>
-        </h3>
+        </Heading>
         {expanded && <p>{post.data.description}</p>}
         {expanded && (
           <div class="tags flex gap-3 flex-wrap">
@@ -63,6 +66,7 @@ const { posts, expanded = false } = Astro.props;
   }
   .info {
     min-width: 0;
+    overflow-wrap: anywhere;
   }
   .meta {
     font-size: 0.81rem;
@@ -71,18 +75,14 @@ const { posts, expanded = false } = Astro.props;
   time {
     font-family: var(--font-mono);
   }
-  .example {
-    font-size: 0.75rem;
-    color: var(--accent);
-  }
-  h3 {
+  :is(h2, h3) {
     font-size: clamp(1.08rem, 1.55vw, 1.26rem);
     margin-top: 0.57rem;
     line-height: 1.5;
     font-weight: 550;
     letter-spacing: -0.01em;
   }
-  h3 a::after {
+  :is(h2, h3) a::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -91,15 +91,15 @@ const { posts, expanded = false } = Astro.props;
     flex: none;
     color: var(--muted);
   }
-  article:hover h3 a,
+  article:hover :is(h2, h3) a,
   article:hover :global(svg),
   .tags a:hover {
     color: var(--accent);
   }
   .expanded article {
-    padding-block: 2rem;
+    padding-block: 1.72rem;
   }
-  .expanded h3 {
+  .expanded :is(h2, h3) {
     font-size: clamp(1.12rem, 1.85vw, 1.5rem);
   }
   .media {
@@ -109,6 +109,8 @@ const { posts, expanded = false } = Astro.props;
   }
   p {
     font-size: 0.96rem;
+    line-height: 1.84;
+    max-width: 52rem;
     margin-top: 0.62rem;
     color: var(--muted);
   }

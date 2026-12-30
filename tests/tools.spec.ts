@@ -188,3 +188,25 @@ test('图表脚本加载失败时仍可计算和导出数据', async ({ page }) 
   const csv = await downloadText(page, page.locator('#download'), 'motion-profiles.csv');
   expect(csv.trim().split('\n').at(-1)?.split(',')[1]).toBe('160');
 });
+
+test('策略执行模拟器默认同步模式与 RTC 预设给出合理读数', async ({ page }) => {
+  await page.goto('apps/policy-sim/');
+  await expect(page.locator('#stat-ticks')).toHaveText('120');
+  await expect(page.locator('#preset-sync')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#trace-mode')).toHaveText('同步模式');
+  const syncInferences = Number(await page.locator('#stat-inferences').innerText());
+  const syncGaps = Number(await page.locator('#stat-gaps').innerText());
+  expect(syncInferences).toBeGreaterThan(0);
+  expect(syncGaps).toBeLessThan(120);
+  await page.click('#preset-sync');
+  await expect(page.locator('#preset-sync')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#stat-inferences')).toHaveText(String(syncInferences));
+  await expect(page.locator('#stat-gaps')).toHaveText(String(syncGaps));
+  await page.click('#preset-rtc');
+  await expect(page.locator('#preset-rtc')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#trace-mode')).toHaveText('RTC 模式');
+  const rtcInferences = Number(await page.locator('#stat-inferences').innerText());
+  const rtcGaps = Number(await page.locator('#stat-gaps').innerText());
+  expect(rtcInferences).toBeGreaterThan(0);
+  expect(rtcGaps).toBeLessThan(120);
+});

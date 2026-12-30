@@ -1,0 +1,123 @@
+# Pages CMS 直接提交到 GitHub，构建与部署由 deploy.yml 处理。
+settings:
+  content:
+    merge: true
+
+components:
+  title:
+    label: 标题
+    type: string
+    required: true
+  description:
+    label: 摘要
+    type: text
+    required: true
+  date:
+    label: 发布日期
+    type: date
+    required: true
+  updated:
+    label: 更新日期
+    type: date
+  category:
+    label: 分类
+    type: string
+    required: true
+  tags:
+    label: 标签
+    type: string
+    list: true
+  cover:
+    label: 封面路径
+    type: string
+    description: 填写 public 目录下的相对路径，如 images/arm-lab.webp。
+  coverAlt:
+    label: 封面说明
+    type: string
+  draft:
+    label: 草稿
+    description: 勾选后不在网站上展示。保存的源文件仍然公开，请勿写入机密信息。
+    type: boolean
+    default: false
+  markdown:
+    label: Markdown 正文
+    type: code
+    options: { format: markdown }
+    required: true
+
+content:
+  - name: blog
+    label: 技术博客
+    type: collection
+    path: src/content/blog
+    filename: { template: "{primary}.md", field: create }
+    subfolders: false
+    operations: { rename: false, delete: false }
+    view:
+      fields: [title, category, date, draft]
+      sort: [date, title, category]
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, component: title }
+      - { name: description, component: description }
+      - { name: date, component: date }
+      - { name: updated, component: updated }
+      - { name: category, component: category }
+      - { name: tags, component: tags }
+      - { name: cover, component: cover }
+      - { name: coverAlt, component: coverAlt }
+      - { name: draft, component: draft }
+      - { name: body, component: markdown }
+
+  - name: guide
+    label: NAiCT 备赛教程
+    type: collection
+    path: src/content/guide
+    filename: { template: "{primary}.md", field: create }
+    subfolders: false
+    operations: { rename: false, delete: false }
+    view:
+      fields: [order, title, part, updated, draft]
+      sort: [order, title, updated]
+      default: { sort: order, order: asc }
+    fields:
+      - { name: title, component: title }
+      - { name: description, component: description }
+      - name: order
+        label: 章节序号
+        description: 填写尚未使用的正整数。
+        type: number
+        options: { min: 1 }
+        required: true
+      - { name: part, label: 章节分组, type: string, required: true }
+      - { name: duration, label: 阅读时长, type: string }
+      - { name: updated, component: updated }
+      - { name: tags, component: tags }
+      - { name: draft, component: draft }
+      - { name: body, component: markdown }
+
+  - name: mdx
+    label: 交互文章 · MDX
+    type: collection
+    path: src/content/blog
+    filename: "{primary}.mdx"
+    subfolders: false
+    operations: false
+    view:
+      fields: [title, category, date, draft]
+    fields:
+      - { name: title, component: title }
+      - { name: description, component: description }
+      - { name: date, component: date }
+      - { name: updated, component: updated }
+      - { name: category, component: category }
+      - { name: tags, component: tags }
+      - { name: cover, component: cover }
+      - { name: coverAlt, component: coverAlt }
+      - { name: draft, component: draft }
+      - name: body
+        label: MDX 源码
+        description: 保留原有的组件导入和调用。新增普通文章请使用技术博客。
+        type: code
+        options: { format: mdx }
+        required: true

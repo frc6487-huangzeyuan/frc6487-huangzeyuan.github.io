@@ -1,0 +1,10 @@
+---
+import Catalog from '@/components/Catalog.astro';
+import { catalogPaths } from '@/utils/catalog';
+
+export function getStaticPaths() {
+  return catalogPaths('guide');
+}
+interface Props { current: number }
+---
+<Catalog group="guide" current={Astro.props.current} />

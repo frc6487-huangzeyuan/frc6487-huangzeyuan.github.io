@@ -205,7 +205,7 @@
   margin-inline: auto;
 }
 .inner-page {
-  padding-block: clamp(3rem, 6.2vw, 5.5rem) clamp(5rem, 9vw, 8rem);
+  padding-block: clamp(2.35rem, 4.5vw, 4rem) clamp(4rem, 7vw, 6rem);
 }
 .narrow {
   max-width: 900px;

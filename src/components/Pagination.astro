@@ -1,0 +1,121 @@
+---
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import { url } from '@/utils/paths';
+
+interface Props {
+  /** 当前页码，从 1 开始 */
+  current: number;
+  /** 总页数 */
+  total: number;
+  /** 第 1 页所在目录，相对站点根目录，例如 blog/ 或 naict/guide/ */
+  baseHref: string;
+  label?: string;
+}
+const { current, total, baseHref, label = '分页导航' } = Astro.props;
+const root = baseHref.replace(/^\/+/, '').replace(/\/?$/, '/');
+const pages = Array.from({ length: Math.max(0, total) }, (_, index) => index + 1);
+const href = (page: number) => url(page <= 1 ? root : `${root}page/${page}/`);
+const prev = current > 1 ? href(current - 1) : null;
+const next = current < total ? href(current + 1) : null;
+---
+
+{total > 1 && (
+  <nav class="pagination" aria-label={label} data-pagefind-ignore>
+    {prev && (
+      <a class="step prev" href={prev} rel="prev">
+        <ArrowLeft size={16} aria-hidden="true" />
+        上一页
+      </a>
+    )}
+    <ol class="pages">
+      {pages.map((page) => (
+        <li>
+          {page === current ? (
+            <span class="page current" aria-current="page">
+              {page}
+            </span>
+          ) : (
+            <a class="page" href={href(page)} aria-label={`第 ${page} 页`}>
+              {page}
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+    {next && (
+      <a class="step next" href={next} rel="next">
+        下一页
+        <ArrowRight size={16} aria-hidden="true" />
+      </a>
+    )}
+  </nav>
+)}
+<style>
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+  .pages {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .step,
+  .page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .page {
+    padding-inline: 0.4rem;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .step:hover,
+  a.page:hover {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--raised);
+  }
+  .page.current {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    background: var(--soft);
+    font-weight: 700;
+  }
+  @media (max-width: 420px) {
+    .pagination {
+      gap: 0.4rem;
+    }
+    .step,
+    .page {
+      min-width: 38px;
+      min-height: 40px;
+    }
+    .step {
+      padding-inline: 0.55rem;
+      font-size: 0.85rem;
+    }
+  }
+</style>

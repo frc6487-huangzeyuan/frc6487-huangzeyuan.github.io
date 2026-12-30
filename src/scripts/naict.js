@@ -206,10 +206,255 @@ const tasks = [
       ['0, 20, 3', '0'],
     ],
   ],
+  [
+    '时间集成加权平均',
+    'ensemble(actions, decay)',
+    '动作块里 actions[0] 是最旧的预测，最后一项是最新的。从最新一项开始往回，权重依次为 1、decay、decay²……，返回加权平均值（权重总和为分母）。空列表返回 0。decay 是 0 到 1 之间的小数，例如 0.5。',
+    'if not actions:\n        return 0\n    total = 0\n    weight_sum = 0\n    weight = 1\n    for x in reversed(actions):\n        total += x * weight\n        weight_sum += weight\n        weight *= decay\n    return total / weight_sum',
+    [
+      ['[1, 2, 3], 0.5', '2.428571', '1e-5'],
+      ['[4], 0.5', '4', '1e-6'],
+      ['[], 0.9', '0', '1e-6'],
+      ['[10, 20], 1', '15', '1e-6'],
+      ['[2, 4, 6, 8], 0.5', '6.533333', '1e-5'],
+    ],
+  ],
+  [
+    '滑动窗口最大值',
+    'window_max(values, k)',
+    '返回每个长度为 k 的连续窗口中的最大值，窗口每次向右移动一格。k 不是正数或大于列表长度时返回空列表。用单调队列可以做到 O(n)，不必每个窗口重新扫描。',
+    'from collections import deque\n    if k <= 0 or k > len(values):\n        return []\n    q = deque()\n    out = []\n    for i, v in enumerate(values):\n        while q and q[0] <= i - k:\n            q.popleft()\n        while q and values[q[-1]] <= v:\n            q.pop()\n        q.append(i)\n        if i >= k - 1:\n            out.append(values[q[0]])\n    return out',
+    [
+      ['[1, 3, -1, -3, 5, 3, 6, 7], 3', '[3, 3, 5, 5, 6, 7]'],
+      ['[4, 2, 1], 1', '[4, 2, 1]'],
+      ['[1, 2], 3', '[]'],
+      ['[], 2', '[]'],
+      ['[5, 5, 5, 1], 2', '[5, 5, 5]'],
+    ],
+  ],
+  [
+    '网格最短路径',
+    'min_steps(grid)',
+    'grid 是 0/1 矩阵，0 表示可通行、1 表示障碍。从左上角 (0, 0) 出发，每次只能上下左右移动一格，返回到右下角的最少步数；不可达、起点或终点是障碍、空网格都返回 -1。起点和终点重合时返回 0。用广度优先搜索（BFS）。',
+    'from collections import deque\n    if not grid or not grid[0]:\n        return -1\n    rows = len(grid)\n    cols = len(grid[0])\n    if grid[0][0] == 1 or grid[rows - 1][cols - 1] == 1:\n        return -1\n    q = deque([(0, 0, 0)])\n    seen = [[False] * cols for _ in range(rows)]\n    seen[0][0] = True\n    while q:\n        r, c, d = q.popleft()\n        if r == rows - 1 and c == cols - 1:\n            return d\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr = r + dr\n            nc = c + dc\n            if 0 <= nr < rows and 0 <= nc < cols and not seen[nr][nc] and grid[nr][nc] == 0:\n                seen[nr][nc] = True\n                q.append((nr, nc, d + 1))\n    return -1',
+    [
+      ['[[0, 0, 0], [0, 1, 0], [0, 0, 0]]', '4'],
+      ['[[0]]', '0'],
+      ['[[0, 1], [1, 0]]', '-1'],
+      ['[[0, 1, 0]]', '-1'],
+      ['[[0, 0], [1, 0]]', '2'],
+      ['[[1]]', '-1'],
+      ['[]', '-1'],
+    ],
+  ],
+  [
+    '多轮 RTC 缺口统计',
+    'rtc_stats(delays_ms, fps, chunks, start)',
+    '连续进行多轮推理。第 i 轮开始前旧队列还剩 remaining 步，等待新块耗时 delays_ms[i] 毫秒，chunks[i] 是新块的动作步数。每轮把等待时间按 fps 向上取整为动作周期数 ticks，缺口为 max(0, ticks − remaining)；新块到达后，下一轮开始时的 remaining 就是 chunks[i]。返回 [缺口总数, 发生缺口的轮数]。初始 remaining 为 start。',
+    'total = 0\n    rounds = 0\n    remaining = start\n    for delay, chunk in zip(delays_ms, chunks):\n        ticks = (delay * fps + 999) // 1000\n        if ticks > remaining:\n            total += ticks - remaining\n            rounds += 1\n        remaining = chunk\n    return [total, rounds]',
+    [
+      ['[100, 120], 20, [5, 5], 2', '[0, 0]'],
+      ['[200, 300], 20, [4, 3], 1', '[5, 2]'],
+      ['[], 20, [], 3', '[0, 0]'],
+      ['[0, 0], 30, [2, 2], 0', '[0, 0]'],
+      ['[100, 50, 200], 20, [3, 2, 6], 0', '[4, 2]'],
+      ['[201], 20, [10], 4', '[1, 1]'],
+    ],
+  ],
+  [
+    '带裁剪的去噪更新',
+    'denoise(start, grads, lr, clip)',
+    '从初始动作 start 开始，按顺序用梯度 grads 做去噪更新：每次先把梯度限制在 [−clip, clip] 内，再执行 x = x − lr × 梯度。返回更新后的 x。grads 为空时返回 start。',
+    'x = start\n    for g in grads:\n        if g > clip:\n            g = clip\n        elif g < -clip:\n            g = -clip\n        x = x - lr * g\n    return x',
+    [
+      ['10, [2, -1, 0.5], 0.1, 5', '9.85', '1e-6'],
+      ['0, [10, -10], 0.5, 4', '0', '1e-6'],
+      ['5, [], 0.1, 1', '5', '1e-6'],
+      ['1, [0.3, 0.2], 0.5, 10', '0.75', '1e-6'],
+      ['-2, [5], 0.2, 3', '-2.6', '1e-6'],
+    ],
+  ],
 ];
 const task = el('task'),
   ed = el('editor'),
-  run = el('run');
+  run = el('run'),
+  hl = el('highlight'),
+  hlc = el('highlight-code');
+const PY_KEYWORDS = new Set(
+  (
+    'False None True and as assert async await break class continue def del elif else except ' +
+    'finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'
+  ).split(' '),
+);
+const PY_BUILTINS = new Set(
+  (
+    'abs all any bool dict enumerate filter float int isinstance len list map max min open print range ' +
+    'reversed round set sorted str sum tuple type zip Exception ValueError TypeError KeyError IndexError ' +
+    'AssertionError ZeroDivisionError'
+  ).split(' '),
+);
+const OPS3 = ['**=', '//=', '<<=', '>>=', '...'];
+const OPS2 = ['**', '//', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>', '->', ':='];
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ESC[c]);
+}
+function isIdentStart(c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_';
+}
+function isIdent(c) {
+  return isIdentStart(c) || (c >= '0' && c <= '9');
+}
+function isDigit(c) {
+  return c >= '0' && c <= '9';
+}
+function highlightPython(src) {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  let afterDef = false;
+  while (i < n) {
+    const c = src[i];
+    if (/\s/.test(c)) {
+      let j = i + 1;
+      while (j < n && /\s/.test(src[j])) j++;
+      out += escapeHtml(src.slice(i, j));
+      i = j;
+      continue;
+    }
+    if (c === '#') {
+      let j = i;
+      while (j < n && src[j] !== '\n') j++;
+      out += '<span class="tok-comment">' + escapeHtml(src.slice(i, j)) + '</span>';
+      i = j;
+      afterDef = false;
+      continue;
+    }
+    let prefix = 0;
+    if (isIdentStart(c)) {
+      let j = i;
+      while (j < n && isIdent(src[j])) j++;
+      if (
+        j < n &&
+        (src[j] === '"' || src[j] === "'") &&
+        /^(?:[rRbBuUfF]|[rR][bBfF]|[bBfF][rR])$/.test(src.slice(i, j))
+      ) {
+        prefix = j - i;
+      }
+    }
+    const qp = i + prefix;
+    if (src[qp] === '"' || src[qp] === "'") {
+      const q = src[qp];
+      const triple = src.startsWith(q + q + q, qp);
+      const delim = triple ? q + q + q : q;
+      let j = qp + delim.length;
+      while (j < n) {
+        if (src[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (src.startsWith(delim, j)) {
+          j += delim.length;
+          break;
+        }
+        if (!triple && src[j] === '\n') break;
+        j++;
+      }
+      out += '<span class="tok-string">' + escapeHtml(src.slice(i, j)) + '</span>';
+      i = j;
+      afterDef = false;
+      continue;
+    }
+    if (isDigit(c) || (c === '.' && isDigit(src[i + 1] || ''))) {
+      let j = i;
+      if (c === '0' && /[xXbBoO]/.test(src[i + 1] || '')) {
+        const kind = src[i + 1].toLowerCase();
+        j += 2;
+        const re = kind === 'x' ? /[0-9a-fA-F_]/ : kind === 'b' ? /[01_]/ : /[0-7_]/;
+        while (j < n && re.test(src[j])) j++;
+      } else {
+        while (j < n && (isDigit(src[j]) || src[j] === '_')) j++;
+        if (src[j] === '.') {
+          j++;
+          while (j < n && (isDigit(src[j]) || src[j] === '_')) j++;
+        }
+        if (src[j] === 'e' || src[j] === 'E') {
+          let k = j + 1;
+          if (src[k] === '+' || src[k] === '-') k++;
+          if (isDigit(src[k] || '')) {
+            j = k;
+            while (j < n && (isDigit(src[j]) || src[j] === '_')) j++;
+          }
+        }
+        if (src[j] === 'j' || src[j] === 'J') j++;
+      }
+      out += '<span class="tok-number">' + escapeHtml(src.slice(i, j)) + '</span>';
+      i = j;
+      afterDef = false;
+      continue;
+    }
+    if (isIdentStart(c)) {
+      let j = i + 1;
+      while (j < n && isIdent(src[j])) j++;
+      const word = src.slice(i, j);
+      let k = j;
+      while (k < n && /\s/.test(src[k])) k++;
+      let cls = 'tok-name';
+      if (PY_KEYWORDS.has(word)) {
+        cls = 'tok-keyword';
+        afterDef = word === 'def' || word === 'class';
+      } else if (afterDef) {
+        cls = 'tok-def';
+        afterDef = false;
+      } else if (src[k] === '(') {
+        cls = PY_BUILTINS.has(word) ? 'tok-builtin' : 'tok-func';
+      } else if (PY_BUILTINS.has(word)) {
+        cls = 'tok-builtin';
+      }
+      out += '<span class="' + cls + '">' + escapeHtml(word) + '</span>';
+      i = j;
+      continue;
+    }
+    const three = src.slice(i, i + 3);
+    if (OPS3.includes(three)) {
+      out += '<span class="tok-op">' + escapeHtml(three) + '</span>';
+      i += 3;
+      afterDef = false;
+      continue;
+    }
+    const two = src.slice(i, i + 2);
+    if (OPS2.includes(two)) {
+      out += '<span class="tok-op">' + escapeHtml(two) + '</span>';
+      i += 2;
+      afterDef = false;
+      continue;
+    }
+    if ('+-*/%=<>!&|^~@'.includes(c)) {
+      out += '<span class="tok-op">' + escapeHtml(c) + '</span>';
+      i++;
+      afterDef = false;
+      continue;
+    }
+    if ('()[]{}'.includes(c) || ',:;.'.includes(c)) {
+      out += '<span class="tok-punct">' + escapeHtml(c) + '</span>';
+      i++;
+      afterDef = false;
+      continue;
+    }
+    out += escapeHtml(c);
+    i++;
+    afterDef = false;
+  }
+  return out;
+}
+function syncScroll() {
+  hl.scrollTop = ed.scrollTop;
+  hl.scrollLeft = ed.scrollLeft;
+}
+function paint() {
+  hlc.innerHTML = highlightPython(ed.value);
+  syncScroll();
+}
 tasks.forEach(([name], i) => task.add(new Option(i + 1 + ' / ' + tasks.length + '　' + name, i)));
 function count() {
   el('passed').textContent =
@@ -219,11 +464,15 @@ function show(reset = false) {
   const [, sig, desc, answer, tests] = tasks[task.value],
     head = 'def ' + sig + ':\n    ';
   el('prompt').textContent = desc;
-  el('example').textContent = sig.split('(')[0] + '(' + tests[0][0] + ') → ' + tests[0][1];
+  el('example').textContent =
+    sig.split('(')[0] + '(' + tests[0][0] + ') ' + (tests[0][2] ? '≈ ' : '→ ') + tests[0][1];
   ed.value = (!reset && read('code' + task.value)) || head + '# 在这里完成函数\n    pass';
+  ed.scrollTop = 0;
+  ed.scrollLeft = 0;
   el('solution').textContent = head + answer;
   el('answer').open = false;
   el('result').textContent = '';
+  paint();
   count();
 }
 task.onchange = () => show();
@@ -239,17 +488,23 @@ el('reset').onclick = () => {
   show(true);
   save('code' + task.value, null);
 };
-ed.oninput = () => save('code' + task.value, ed.value);
+ed.oninput = () => {
+  save('code' + task.value, ed.value);
+  paint();
+};
+ed.onscroll = () => syncScroll();
 show();
 openExercise();
 run.onclick = () => {
   const [, sig, , , cases] = tasks[task.value],
     name = sig.split('(')[0];
   const tests = cases
-    .map(
-      ([args, want], i) =>
-        'assert ' + name + '(' + args + ') == ' + want + ', "case ' + (i + 1) + ': expected ' + want + '"',
-    )
+    .map(([args, want, tol], i) => {
+      const label = '"case ' + (i + 1) + ': expected ' + want + '"';
+      return tol
+        ? 'assert abs(' + name + '(' + args + ') - (' + want + ')) < ' + tol + ', ' + label
+        : 'assert ' + name + '(' + args + ') == ' + want + ', ' + label;
+    })
     .join('\n');
   const worker = new Worker(el('lab').dataset.worker);
   run.disabled = task.disabled = ed.disabled = el('reset').disabled = true;

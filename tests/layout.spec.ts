@@ -7,17 +7,25 @@ const paths = [
   'projects/arm-lab/',
   'blog/',
   'blog/archive/',
-  'blog/robot-arm-kinematics/',
-  'blog/trajectory-sampling/',
-  'blog/heuristic-search/',
+  'blog/page/2/',
+  'blog/act-timing/',
+  'blog/diffusion-and-flow/',
+  'blog/hand-to-robot/',
+  'naict/',
+  'naict/cheatsheet/',
+  'naict/guide/',
+  'naict/guide/page/2/',
+  'naict/guide/01-robot-and-stack/',
   'apps/',
   'apps/trajectory/',
+  'apps/policy-sim/',
   'apps/pathfinding/',
   'tools/',
   'tools/motion/',
   'tools/rotation/',
   'tools/arm/',
   'about/',
+  'admin/',
 ];
 
 test('手机、平板和桌面下没有横向溢出，滑块留有操作间距', async ({ page }) => {
@@ -63,10 +71,16 @@ test('抽检无障碍规则，覆盖深浅主题、表单和独立应用', async
     './',
     'projects/',
     'blog/',
-    'blog/robot-arm-kinematics/',
-    'blog/heuristic-search/',
-    'blog/trajectory-sampling/',
+    'blog/page/2/',
+    'blog/act-timing/',
+    'blog/diffusion-and-flow/',
+    'blog/hand-to-robot/',
+    'naict/',
+    'naict/cheatsheet/',
+    'naict/guide/',
+    'naict/guide/page/2/',
     'apps/',
+    'apps/policy-sim/',
     'tools/',
     'tools/arm/',
     'tools/rotation/',
@@ -74,17 +88,18 @@ test('抽检无障碍规则，覆盖深浅主题、表单和独立应用', async
     'apps/trajectory/',
     'apps/pathfinding/',
     'about/',
+    'admin/',
   ]) {
     await page.goto(path);
     if (path === 'tools/motion/') await expect(page.locator('#chart svg')).toBeVisible();
-    for (const mode of ['./', 'blog/', 'blog/robot-arm-kinematics/'].includes(path)
+    for (const mode of ['./', 'admin/', 'blog/', 'blog/page/2/', 'blog/act-timing/', 'naict/', 'naict/guide/'].includes(path)
       ? ['dark', 'light']
       : ['light']) {
       if (
-        (await page.locator('#theme-toggle').count()) &&
+        (await page.locator('#theme-toggle, #editor-theme').count()) &&
         (await page.locator('html').getAttribute('data-theme')) !== mode
       )
-        await page.locator('#theme-toggle').click();
+        await page.locator('#theme-toggle, #editor-theme').click();
       await page.evaluate(() => document.fonts.ready);
       const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

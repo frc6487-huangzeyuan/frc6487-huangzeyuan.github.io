@@ -4,11 +4,14 @@ interface Props {
   categories: string[];
   tags?: string[];
   label: string;
+  current?: number;
+  total?: number;
+  summary?: string;
 }
-const { categories, tags = [], label } = Astro.props;
+const { categories, tags = [], label, current = 1, total = 1, summary } = Astro.props;
 ---
 
-<div class="filters" data-pagefind-ignore>
+<div class="filters" data-pagefind-ignore data-current={current}>
   <div class="group-row flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
     <button class="chip" data-filter="" aria-pressed="true">
       全部
@@ -31,12 +34,13 @@ const { categories, tags = [], label } = Astro.props;
     </label>
   )}
 </div>
-<div data-pagefind-ignore id="filter-empty" class="empty" hidden>
-  <p>没有符合条件的内容</p>
-  <button class="inline-link" id="clear-filters">
-    清除筛选
-  </button>
+<div class="filter-result" data-pagefind-ignore hidden={!summary}>
+  <span role="status" id="filter-status" data-summary={summary ? summary + (total > 1 ? `　·　第 ${current} / ${total} 页` : '') : ''}>
+    {summary}{summary && total > 1 && `　·　第 ${current} / ${total} 页`}
+  </span>
+  <button class="inline-link" id="clear-filters" hidden>清除筛选</button>
 </div>
+<div data-pagefind-ignore id="filter-empty" class="empty" hidden>没有符合条件的内容</div>
 <style>
   .filters {
     display: flex;
@@ -63,10 +67,18 @@ const { categories, tags = [], label } = Astro.props;
     background: var(--surface);
     color: var(--text);
   }
-  .inline-link {
-    margin-top: 0.7rem;
-    font-size: 0.88rem;
+  .filter-result {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: -0.55rem 0 1rem;
   }
+  .tag-select { max-width: 100%; background: var(--surface); }
+  .tag-select select { min-width: 0; }
+  .group-row { min-width: 0; overflow-wrap: anywhere; }
+  @media (scripting: none) { .filter-result { margin-top: 0; } }
   @media (max-width: 580px) {
     .chip {
       padding-inline: 0.7rem;
@@ -82,6 +94,12 @@ const { categories, tags = [], label } = Astro.props;
   const tags = document.querySelector<HTMLSelectElement>('#tag');
   const empty = document.getElementById('filter-empty')!;
 
+  const pager = document.querySelector<HTMLElement>('nav.pagination');
+  const current = document.querySelector<HTMLElement>('.filters')!.dataset.current;
+  const result = document.querySelector<HTMLElement>('.filter-result')!;
+  const status = document.getElementById('filter-status')!;
+  const clear = document.getElementById('clear-filters')!;
+
   function filter() {
     const params = new URLSearchParams(location.search);
     const category =
@@ -89,16 +107,23 @@ const { categories, tags = [], label } = Astro.props;
     if (tags) tags.value = params.get('tag') || '';
     const tag = tags?.value;
     if (tags && !tag) tags.value = '';
+    const searching = Boolean(category || tag);
     let count = 0;
     for (const btn of filters) btn.setAttribute('aria-pressed', String(btn.dataset.filter === category));
     for (const card of cards) {
+      // 无条件时保持静态分页，有条件时在全集筛选，包含其余页面的摘要。
       const match =
+        (searching || !card.dataset.page || card.dataset.page === current) &&
         (!category || card.dataset.item === category) &&
         (!tag || JSON.parse(card.dataset.tags || '[]').includes(tag));
       card.hidden = !match;
       if (match) count++;
     }
     empty.hidden = count > 0 || !cards.length;
+    if (pager) pager.hidden = searching;
+    clear.hidden = !searching;
+    result.hidden = !searching && !status.dataset.summary;
+    status.textContent = searching ? `共 ${count} 条匹配结果` : status.dataset.summary || '';
   }
   function update(category = '', tag = '') {
     const next = new URL(location.href);
@@ -113,7 +138,7 @@ const { categories, tags = [], label } = Astro.props;
   tags?.addEventListener('change', () =>
     update(new URLSearchParams(location.search).get('category') || '', tags.value),
   );
-  document.getElementById('clear-filters')?.addEventListener('click', () => update());
+  clear.addEventListener('click', () => update());
   window.addEventListener('popstate', filter);
   filter();
 </script>

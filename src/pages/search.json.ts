@@ -6,11 +6,26 @@ import { apps } from '@/data/apps';
 import { projects } from '@/data/projects';
 import { toolGroups } from '@/data/tools';
 import { getPosts, postLink } from '@/utils/blog';
+import { getGuide, guideLink } from '@/utils/guide';
 import { url } from '@/utils/paths';
 
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
+  const guide = await getGuide();
   return Response.json([
+    {
+      title: 'NAiCT 备赛教程',
+      type: '教程',
+      url: url('naict/guide/'),
+      description: '从设备连接和遥操作，到数据采集、训练与比赛日检查。',
+    },
+    ...guide.map((entry) => ({
+      title: entry.data.title,
+      type: '教程',
+      url: guideLink(entry),
+      description: entry.data.description,
+      content: [entry.data.part, ...entry.data.tags, entry.body].join(' '),
+    })),
     {
       title: '基础概念与公式速查',
       type: '专栏',

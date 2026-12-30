@@ -12,7 +12,7 @@ export async function GET({ site }: APIContext) {
     site: absolute('/', site),
     customData: '<language>zh-CN</language>',
     items: posts.map((post) => ({
-      title: (post.data.example ? '【示例】' : '') + post.data.title,
+      title: post.data.title,
       description: post.data.description,
       categories: [post.data.category, ...post.data.tags],
       pubDate: post.data.date,

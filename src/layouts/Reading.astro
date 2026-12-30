@@ -1,0 +1,123 @@
+---
+import { render } from 'astro:content';
+import Site from './Site.astro';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import List from '@lucide/astro/icons/list';
+import FilePenLine from '@lucide/astro/icons/file-pen-line';
+import type { Post } from '@/utils/blog';
+import type { GuideEntry } from '@/utils/guide';
+import { catalog, pageHref, pageOf } from '@/utils/catalog';
+import { dateText, url } from '@/utils/paths';
+import 'katex/dist/katex.min.css';
+import '@/styles/article.css';
+
+type Entry = Post | GuideEntry;
+interface Props { entry: Entry; index: number; prev?: Entry; next?: Entry }
+const { entry, index, prev, next } = Astro.props;
+const { data, collection: group, filePath } = entry;
+const { Content, headings } = await render(entry);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const blog = group === 'blog';
+const label = blog ? '文章目录' : '本章目录';
+const { root } = catalog[group];
+const home = url(pageHref(group, pageOf(index, group)));
+const link = (item: Entry) => url(root + item.id + '/');
+const cover = 'cover' in data ? data.cover : undefined;
+---
+<Site title={data.title} description={data.description} image={cover}
+  type={blog ? '文章' : '教程'} published={'date' in data ? data.date : undefined} updated={data.updated}>
+  <div class="reading-progress" aria-hidden="true" data-pagefind-ignore></div>
+  <div class:list={['wrap article-grid inner-page', { 'no-outline': !toc.length }]}>
+    <article>
+      <div class="reading-links" data-pagefind-ignore>
+        <a class="back-link" href={home}>
+          <ArrowLeft size={17} />{blog ? '全部文章' : '备赛教程'}
+        </a>
+        {filePath && (
+          <a class="edit-page" href={url('admin/?file=' + encodeURIComponent(filePath))}>
+            <FilePenLine size={15} />编辑此页
+          </a>
+        )}
+      </div>
+      <header class="article-header">
+        <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
+          {'date' in data ? (
+            <>
+              <time datetime={data.date.toISOString()}>{dateText(data.date, 'long')}</time>
+              <a href={url(root + '?category=' + encodeURIComponent(data.category))}>{data.category}</a>
+            </>
+          ) : (
+            <>
+              <a class="accent" href={url(root + '?category=' + encodeURIComponent(data.part))}>{data.part}</a>
+              <span>第 {data.order} 章</span>
+              {data.duration && <span>{data.duration}</span>}
+            </>
+          )}
+          {data.updated && <time class="updated" datetime={data.updated.toISOString()}>更新于 {dateText(data.updated)}</time>}
+        </div>
+        <h1 data-pagefind-meta="title">{data.title}</h1>
+        <p data-pagefind-meta="description">{data.description}</p>
+        {data.tags.length > 0 && (
+          <div class="flex flex-wrap items-center gap-2 mt-5">
+            {data.tags.map((tag) => (
+              <a class="tag" href={url(root + '?tag=' + encodeURIComponent(tag))}>#{tag}</a>
+            ))}
+          </div>
+        )}
+      </header>
+      {toc.length > 0 && (
+        <details class="mobile-toc" data-pagefind-ignore>
+          <summary>{label}</summary>
+          <ol>
+            {toc.map((h) => (
+              <li class:list={[{ sub: h.depth === 3 }]}>
+                <a href={'#' + h.slug}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      {cover && (
+        <div class="media article-cover" data-pagefind-ignore>
+          <img src={url(cover)} alt={('coverAlt' in data && data.coverAlt) || data.title}
+            width="960" height="540" fetchpriority="high" />
+        </div>
+      )}
+      <div class="prose"><Content /></div>
+      <nav class="post-nav" aria-label={blog ? '相邻文章' : '相邻章节'} data-pagefind-ignore>
+        {prev ? (
+          <a href={link(prev)} rel="prev">
+            <span><ArrowLeft size={16} />{blog ? '上一篇' : '上一章'}</span>{prev.data.title}
+          </a>
+        ) : !blog && (
+          <a href={url(root)}><span><ArrowLeft size={16} />返回目录</span>全部章节</a>
+        )}
+        {next && (
+          <a class="next" href={link(next)} rel="next">
+            <span>{blog ? '下一篇' : '下一章'}<ArrowRight size={16} /></span>{next.data.title}
+          </a>
+        )}
+      </nav>
+    </article>
+    {toc.length > 0 && (
+      <aside class="toc" data-pagefind-ignore>
+        <nav aria-label={label}>
+          <h2>
+            <List size={18} /> {label}
+          </h2>
+          <ol>
+            {toc.map((h) => (
+              <li class:list={[{ sub: h.depth === 3 }]}>
+                <a href={'#' + h.slug}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+    )}
+  </div>
+</Site>
+<script>
+  import '@/scripts/reading';
+</script>

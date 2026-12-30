@@ -26,7 +26,7 @@ const years = Array.from(new Set(posts.map((p) => p.data.date.getUTCFullYear()))
               <a class="archive-link" href={postLink(post)}>
                 <time datetime={post.data.date.toISOString()}>{dateText(post.data.date).slice(5)}</time>
                 <span>
-                  {post.data.title} {post.data.example && <small>示例</small>}
+                  {post.data.title}
                 </span>
               </a>
             ))}
@@ -57,11 +57,5 @@ const years = Array.from(new Set(posts.map((p) => p.data.date.getUTCFullYear()))
   time {
     font: 400 0.9rem var(--font-mono);
     color: var(--muted);
-  }
-  small {
-    font-size: 0.76rem;
-    color: var(--accent);
-    white-space: nowrap;
-    margin-left: 0.5rem;
   }
 </style>

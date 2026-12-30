@@ -7,3 +7,13 @@
 - NAiCT 的 #models、#inference、#papers 由 src/components/PolicyGuide.astro 渲染。模型对比按 src/data/naict.ts 锁定的上游版本核实，区分原论文、AlohaMini 实现和本地评估变体。博客分类“论文笔记”且带 NAiCT 标签才进入该专栏。
 - 保持 #s0 到 #s4 原有链接和 Python 题号稳定，草稿和通过记录按题号保存在浏览器。时间集成以最旧预测为第 0 项，RTC 演示按 20 Hz 整周期向上取整，均为教学计算。
 - 默认浅色由 Site.astro 在首屏设置，保留 site-theme 偏好。顶栏和点云读取 global.css 的 --bg。论文摘要用中文概述并链接原文，重绘图标明来源和评估口径。
+- 2026-12-28 用户要求删除模板示例文章与“示例文章”标记：博客现只保留 3 篇 NAiCT 论文笔记，`example` 字段已从 schema/组件/RSS 移除，不要再加回。
+- NAiCT 备赛教程在 `src/content/guide/`（collection `guide`，字段 title/description/order/part/tags/duration/updated/draft），页面 `src/pages/naict/guide/index.astro` 与 `[...id].astro`，工具 `src/utils/guide.ts`。教程是操作讲义，与 #models/#inference/#papers 互补；章节中只用占位符，不写培训资料里的账号、密码、主机地址和真实姓名。第 02 章保留公开课程仓库地址 `git clone https://gitee.com/kuaweishuren/lerobot_alohamini`（公开仓库，无需替换）；其余 9 章不得出现真实密码、租户名、192.168.x.x、真实人名或“示例文章”字样。
+- 策略执行模拟器是独立应用 `public/apps/policy-sim/`（index.html/style.css/script.js，无依赖），已注册到 `src/data/apps.ts` 与 `src/data/tools.ts`。
+- 作品集里的 TVC Studio、FRC Robot Dashboard、NAiCT 专栏对应真实仓库 `frc6487-huangzeyuan/TVC-Studio`、`ClockworkKnights/FRC-Robot-Dashboard`（只读数据、队伍标识 6487）与本专栏；封面 `public/images/tvc-studio.webp`、`tvc-research.webp`、`robot-dashboard.webp` 来自本机真实截图，已裁掉本机路径。
+
+## 内容管理与发布
+- `/admin/` 的 GitHub 登录使用 Pages CMS，配置在根目录 `.pages.yml`，仅授权这个网站仓库。博客、教程和已有 MDX 分集合，正文保持源码。新增字段同时维护 `src/utils/content-schema.ts`、CMS 和站内表单。站内绑定用 `src/data/site.ts` 的账号名及固定用户 ID 核对仓库权限。禁止向前端、仓库或日志写入真实令牌和管理员密码。
+- 管理员密码只解锁当前浏览器加密的凭据与草稿。上传仅允许 UTF-8 的单个 .md，更新时保留原文件 SHA 核对并发更改。`src/utils/markdown.mjs` 清理普通 Markdown 和后台预览中的活动内容。MDX 在构建时会执行组件，只允许可信源码。
+- 博客与教程共用 `src/utils/catalog.ts`、`src/components/Catalog.astro` 和 `src/layouts/Reading.astro`。分页首屏静态可读，筛选可跨页。保留文章旧链接和编辑入口的仓库相对路径。管理页不进 sitemap 或搜索。
+- `deploy.yml` 对 main 推送排队构建，不提交 dist、node_modules、.astro 或测试输出。使用 Node 24 运行上方检查后，`npm test` 针对构建产物做浏览器验证，可通过 CHROMIUM_PATH 指定 Chrome。后台测试拦截 GitHub API，实际发布另查提交对应的 Actions 和 Pages。FRC Robot Dashboard 目前未核实公开可访问的仓库地址，项目卡只展示说明。

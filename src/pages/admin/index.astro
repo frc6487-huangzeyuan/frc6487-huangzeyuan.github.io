@@ -1,0 +1,286 @@
+---
+import GitHub from '@/components/GitHub.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Logo from '@/components/Logo.astro';
+import Lock from '@lucide/astro/icons/lock';
+import KeyRound from '@lucide/astro/icons/key-round';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import Plus from '@lucide/astro/icons/plus';
+import RefreshCw from '@lucide/astro/icons/refresh-cw';
+import Search from '@lucide/astro/icons/search';
+import GitBranch from '@lucide/astro/icons/git-branch';
+import GitCommitHorizontal from '@lucide/astro/icons/git-commit-horizontal';
+import BookOpen from '@lucide/astro/icons/book-open';
+import Files from '@lucide/astro/icons/files';
+import PanelLeft from '@lucide/astro/icons/panel-left';
+import SquarePen from '@lucide/astro/icons/square-pen';
+import Settings2 from '@lucide/astro/icons/settings-2';
+import Columns2 from '@lucide/astro/icons/columns-2';
+import Eye from '@lucide/astro/icons/eye';
+import Italic from '@lucide/astro/icons/italic';
+import Heading2 from '@lucide/astro/icons/heading-2';
+import Quote from '@lucide/astro/icons/quote';
+import Link from '@lucide/astro/icons/link';
+import Code from '@lucide/astro/icons/code';
+import Sigma from '@lucide/astro/icons/sigma';
+import Upload from '@lucide/astro/icons/upload';
+import Download from '@lucide/astro/icons/download';
+import X from '@lucide/astro/icons/x';
+import Moon from '@lucide/astro/icons/moon';
+import Sun from '@lucide/astro/icons/sun';
+import { getPosts } from '@/utils/blog';
+import { getGuide } from '@/utils/guide';
+import { url, absolute } from '@/utils/paths';
+import { github } from '@/data/site';
+import '@/styles/global.css';
+import '@/styles/article.css';
+import '@/styles/admin.css';
+
+const repository = process.env.GITHUB_REPOSITORY ||
+  github.username + '/' + (github.repository || github.username.toLowerCase() + '.github.io');
+const [posts, guide] = await Promise.all([getPosts(), getGuide()]);
+const library = [...posts, ...guide].map(({ filePath, data }) => ({
+  path: filePath, title: data.title, order: 'order' in data ? data.order : undefined,
+}));
+const formats = [
+  ['标题', 'heading', Heading2], ['粗体', 'bold', null], ['斜体', 'italic', Italic],
+  ['引用', 'quote', Quote], ['链接', 'link', Link], ['代码', 'code', Code], ['公式', 'math', Sigma],
+] as const;
+const pagesCms = 'https://app.pagescms.org/github/' + repository;
+const createToken = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
+  name: 'Zeyuan Editor', target_name: github.username, contents: 'write', expires_in: '30',
+});
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    {import.meta.env.PROD && (
+      <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
+    )}
+    <title>内容管理 · Zeyuan Huang</title>
+    <meta name="description" content="编辑博客与教程并推送到 GitHub。" />
+    <meta property="og:image" content={absolute('images/social.png', Astro.site)} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="canonical" href={absolute('admin/', Astro.site)} />
+    <script>
+      import '@/scripts/admin/access';
+    </script>
+  </head>
+  <body data-pagefind-ignore="all" class="admin locked" data-repository={repository} data-library={JSON.stringify(library)}>
+    <header class="editor-head">
+      <div class="head-brand">
+        <Logo />
+        <h1>内容管理</h1>
+      </div>
+      <a class="branch" href={'https://github.com/' + repository} target="_blank" rel="noopener noreferrer">
+        <GitBranch size={15} /> main
+      </a>
+      <div class="head-actions">
+        <a class="return-site" href={url()}><ArrowLeft size={16} /> 返回网站</a>
+        <button class="icon-btn" id="editor-theme" aria-label="切换主题" title="切换主题">
+          <Sun size={18} class="sun" /><Moon size={18} class="moon" />
+        </button>
+        <button class="button compact" id="lock-editor" hidden><Lock size={16} /><span>锁定</span></button>
+      </div>
+    </header>
+
+    <noscript>站内编辑需要启用 JavaScript。仍可打开 Pages CMS。</noscript>
+    <main id="gate">
+      <div class="gate-intro">
+        <span class="eyebrow" lang="en">Zeyuan · Editor</span>
+        <h2>Markdown 编辑台</h2>
+        <p>管理技术博客与 NAiCT 备赛教程。<br />在线撰写、上传文档，预览后推送到 GitHub。</p>
+        <svg class="gate-plot" viewBox="0 0 410 142" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="410" y2="70">
+              <stop stop-color="var(--violet)" />
+              <stop offset=".5" stop-color="var(--accent)" />
+              <stop offset="1" stop-color="var(--blue)" />
+            </linearGradient>
+          </defs>
+          {Array.from({ length: 15 }, (_, i) => (
+            <path d={`M2 ${89 + 2 * i} C69 ${85 + i}, 86 ${14 + i * 9}, 158 ${57 + i * 4} S254 ${105 - i * 7}, 305 ${48 + i * 4} S385 ${23 + i * 6}, 408 ${33 + i * 6}`}
+              stroke="url(#ink)" stroke-opacity={0.35 + 0.035 * i} />
+          ))}
+        </svg>
+      </div>
+      <div class="access-card">
+        <div id="methods">
+          <div class="dialog-head"><Lock size={20} /><h2>管理员登录</h2></div>
+          <p id="entry-title" hidden></p>
+          <p>用 <strong>{github.username}</strong> 登录 Pages CMS，在线新建或修改文章。保存后自动构建网站。</p>
+          <a class="button primary" id="github-login" href={pagesCms} target="_blank" rel="noopener noreferrer">
+            <GitHub size={19} /> 使用 GitHub 登录 <ArrowUpRight size={16} />
+          </a>
+          <p class="permission-tip">首次授权时只选择 <strong>{repository.split('/')[1]}</strong> 仓库。</p>
+          <div class="or">或使用站内编辑器</div>
+          <button class="button" id="local-login" type="button" aria-controls="auth-form" disabled>
+            <KeyRound size={18} /> <span>绑定设备并设置密码</span>
+          </button>
+          <p>支持直接上传 .md、分栏预览和加密草稿。首次绑定需要该仓库的细粒度令牌。</p>
+          <p id="lock-error" role="alert"></p>
+        </div>
+        <form id="auth-form" autocomplete="off" hidden>
+          <button id="methods-link" class="inline-link" type="button"><ArrowLeft size={15} /> 登录方式</button>
+          <div class="dialog-head"><KeyRound size={21} /><h2 id="auth-title">管理员登录</h2></div>
+          <p id="auth-detail"></p>
+          <div id="token-field" hidden>
+            <label>GitHub 细粒度令牌<input id="access-key" type="password" autocomplete="off" placeholder="仅限此仓库的管理员" /></label>
+            <p>选择 <strong>{repository.split('/')[1]}</strong>，只授予 <strong>Contents 读写</strong>权限。<a class="inline-link" href={createToken} target="_blank" rel="noopener noreferrer">创建令牌 ↗</a></p>
+          </div>
+          <label>管理员密码<input id="password" type="password" minlength="12" autocomplete="current-password" required placeholder="输入管理员密码" /></label>
+          <label id="confirm-label" hidden>确认管理员密码<input id="confirm-password" type="password" autocomplete="new-password" /></label>
+          <p id="auth-error" class="dialog-error" role="alert"></p>
+          <button class="button primary" id="sign-in" type="submit" disabled>解锁编辑台</button>
+          <div class="account-links">
+            <button id="change-token" class="inline-link" type="button" hidden>更新令牌</button>
+            <button id="reset-binding" class="inline-link" type="button" hidden>重新绑定</button>
+            <button id="cancel-setup" class="inline-link" type="button" hidden>返回登录</button>
+          </div>
+        </form>
+      </div>
+    </main>
+    <div class="studio" data-mode="split" hidden>
+      <aside id="library" aria-label="文档库">
+        <div class="library-head">
+          <h2>文档库</h2>
+          <button class="icon-btn" id="refresh" title="刷新远端目录" aria-label="刷新远端目录"><RefreshCw size={16} /></button>
+          <button class="icon-btn mobile-only" id="close-files" aria-label="收起文档库"><X size={19} /></button>
+        </div>
+        <div class="file-actions">
+          <button class="button primary compact" id="new-file"><Plus size={17} />新建文档</button>
+          <button class="button compact" id="upload" title="也可以拖入一个 .md 文件"><Upload size={16} />上传 MD</button>
+          <input type="file" id="choose-file" accept=".md,text/markdown" hidden />
+        </div>
+        <div class="group-switch" role="group" aria-label="内容类型">
+          <button data-group="blog" aria-pressed="true"><Files size={16} />博客 <span></span></button>
+          <button data-group="guide" aria-pressed="false"><BookOpen size={16} />教程 <span></span></button>
+        </div>
+        <label class="file-search">
+          <Search size={16} />
+          <input id="file-filter" type="search" placeholder="搜索标题或文件名" aria-label="搜索文档" />
+        </label>
+        <div id="entries"></div>
+        <div class="library-foot">
+          <span id="sync" role="status">正在读取目录…</span>
+          <a href={'https://github.com/' + repository + '/actions/workflows/deploy.yml'} target="_blank" rel="noopener noreferrer">发布记录 ↗</a>
+        </div>
+      </aside>
+      <main id="writer">
+        <div class="file-head">
+          <button class="icon-btn mobile-only" id="open-files" aria-controls="library" aria-expanded="false" aria-label="打开文档库"><PanelLeft size={19} /></button>
+          <div class="doc-name">
+            <h2 id="doc-title">Markdown 编辑器</h2>
+            <span id="doc-path">从文档库打开文章，或新建一篇</span>
+          </div>
+          <button class="icon-btn" id="download" title="下载源文件" aria-label="下载源文件" disabled><Download size={18} /></button>
+          <button class="button compact" id="metadata" aria-label="文档信息" title="文档信息" disabled><Settings2 size={17} /><span>文档信息</span></button>
+          <button class="button compact primary" id="review" aria-label="推送到 GitHub" disabled><GitCommitHorizontal size={19} />推送<span>到 GitHub</span></button>
+        </div>
+        <div id="notice" role="status" hidden>
+          <span></span>
+          <button class="inline-link" id="compare" hidden>比较远端版本</button>
+          <a id="commit-link" target="_blank" rel="noopener noreferrer" hidden>查看提交 ↗</a>
+          <button class="icon-btn" id="dismiss" aria-label="关闭提示"><X size={16} /></button>
+        </div>
+        <div class="toolbar">
+          <div class="formats" role="group" aria-label="插入格式">
+            {formats.map(([label, action, Icon]) => (
+              <button class="icon-btn" data-format={action} title={label} aria-label={label}>{Icon ? <Icon size={17} /> : <b aria-hidden="true">B</b>}</button>
+            ))}
+          </div>
+          <div class="mode-switch" role="group" aria-label="编辑视图">
+            <button data-view="edit"><SquarePen size={15} />源码</button>
+            <button data-view="split"><Columns2 size={15} />分栏</button>
+            <button data-view="preview"><Eye size={15} />预览</button>
+          </div>
+        </div>
+        <div class="panes">
+          <div id="source-pane" class="pane">
+            <div class="pane-title"><span>Markdown</span><span id="lines"></span></div>
+            <textarea id="source" aria-label="Markdown 源码" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="打开文档或点击「新建文档」开始写作" disabled></textarea>
+          </div>
+          <div id="preview-pane" class="pane">
+            <div class="pane-title"><span>实时预览</span><span id="preview-label"></span></div>
+            <div class="preview-scroll" tabindex="0" aria-label="预览正文">
+              <div id="preview-head">
+                <h2></h2><p></p>
+              </div>
+              <div id="rendered" class="prose"></div>
+            </div>
+          </div>
+        </div>
+        <div class="statusline">
+          <span id="draft-status" role="status"></span>
+          <button id="discard" class="inline-link" hidden>放弃更改</button>
+          <span id="stats"></span>
+        </div>
+      </main>
+    </div>
+
+    <div id="drop-guide" hidden><Upload size={34} />松开鼠标导入 Markdown 文档</div>
+    <dialog id="import-file" aria-labelledby="upload-title">
+      <form id="upload-form">
+        <div class="dialog-head"><h2 id="upload-title">上传 Markdown 文件</h2><button type="button" class="icon-btn" data-close aria-label="关闭"><X size={19} /></button></div>
+        <div class="field-grid">
+          <label>导入到<select id="upload-group"><option value="blog">博客文章</option><option value="guide">NAiCT 备赛教程</option></select></label>
+          <label>目标文件名<input id="upload-name" required /></label>
+        </div>
+        <p id="upload-info"></p>
+        <pre id="upload-sample" tabindex="0" aria-label="文件预览"></pre>
+        <p class="dialog-error" role="alert"></p>
+        <div class="dialog-actions">
+          <span>确认推送前不会修改远端文件。</span>
+          <button class="button primary compact" type="submit">导入并编辑</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="properties" aria-labelledby="properties-title">
+      <form id="fields">
+        <div class="dialog-head"><h2 id="properties-title">文档信息</h2><button type="button" class="icon-btn" data-close aria-label="关闭"><X size={19} /></button></div>
+        <div class="field-grid">
+          <label>文档类型<select name="group"><option value="blog">博客文章</option><option value="guide">NAiCT 备赛教程</option></select></label>
+          <label>文件名<input name="name" required placeholder="如 robot-notes.md" /></label>
+          <label class="wide">标题<input name="title" required /></label>
+          <label class="wide">摘要<textarea name="description" rows="2" required></textarea></label>
+          <label data-for="blog">分类<input name="category" required list="categories" /></label>
+          <datalist id="categories">{Array.from(new Set(posts.map(p => p.data.category))).map(name => <option value={name} />)}</datalist>
+          <label data-for="blog">发布日期<input name="date" type="date" required /></label>
+          <label data-for="guide">章节分组<input name="part" required list="parts" /></label>
+          <datalist id="parts">{Array.from(new Set(guide.map(p => p.data.part))).map(name => <option value={name} />)}</datalist>
+          <label data-for="guide">章节序号<input name="order" type="number" min="1" required /></label>
+          <label class="wide">标签<input name="tags" placeholder="用逗号分隔" /></label>
+          <label data-for="blog">封面路径<input name="cover" placeholder="/images/…" /></label>
+          <label data-for="blog">封面说明<input name="coverAlt" /></label>
+          <label data-for="guide">阅读时长<input name="duration" placeholder="30 分钟" /></label>
+          <label>更新日期<input name="updated" type="date" /></label>
+          <label class="draft-option"><input type="checkbox" name="draft" />推送后在网站隐藏</label>
+        </div>
+        <p class="dialog-error" role="alert"></p>
+        <div class="dialog-actions">
+          <span>仓库公开，隐藏的文章仍可在 GitHub 查看。</span>
+          <button class="button primary compact" type="submit">应用</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="changes" aria-labelledby="review-title">
+      <form id="commit-form">
+        <div class="dialog-head"><h2 id="review-title">确认推送</h2><button type="button" class="icon-btn" data-close aria-label="关闭"><X size={19} /></button></div>
+        <code id="target"></code>
+        <p id="review-info"></p>
+        <div id="diff" tabindex="0" aria-label="文档差异"></div>
+        <label id="message-label">提交说明<input id="message" required /></label>
+        <p class="dialog-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="button compact" type="button" data-close>返回编辑</button>
+          <button class="button primary compact" type="submit">确认推送到 main</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

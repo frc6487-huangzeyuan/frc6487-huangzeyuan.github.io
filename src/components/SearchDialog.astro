@@ -13,7 +13,7 @@ import { url } from '@/utils/paths';
       id="search-input"
       type="text"
       inputmode="search"
-      placeholder="搜索文章、项目、应用…"
+      placeholder="搜索文章、教程、项目和应用…"
       autocomplete="off"
       aria-label="搜索关键词"
     />
@@ -26,7 +26,7 @@ import { url } from '@/utils/paths';
       快速访问
     </p>
     <div id="quick-links">
-      {navigation.slice(1).map((link) => (
+      {[...navigation.slice(1), { label: '备赛教程', path: '/naict/guide/' }, { label: '文章归档', path: '/blog/archive/' }].map((link) => (
         <a href={url(link.path)}>
           {link.label}
           <ArrowUpRight size={16} />
@@ -90,6 +90,11 @@ import { url } from '@/utils/paths';
     font-size: 0.8rem;
     color: var(--muted);
     padding: 0.45rem 0.75rem;
+  }
+  #quick-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.5rem;
   }
   #quick-links a,
   #search-results :global(a) {

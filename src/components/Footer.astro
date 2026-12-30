@@ -1,5 +1,6 @@
 ---
 import ArrowUp from '@lucide/astro/icons/arrow-up';
+import SquarePen from '@lucide/astro/icons/square-pen';
 import Rss from '@lucide/astro/icons/rss';
 import Mail from '@lucide/astro/icons/mail';
 import GitHub from './GitHub.astro';
@@ -27,6 +28,7 @@ import { url } from '@/utils/paths';
         <Rss size={17} />
         <span>RSS</span>
       </a>
+      <a href={url('admin/')} class="manage"><SquarePen size={16} /> 内容管理</a>
       <a href="#top" class="top" aria-label="返回顶部" title="返回顶部">
         <ArrowUp size={18} />
       </a>
@@ -63,8 +65,12 @@ import { url } from '@/utils/paths';
       font-size: 0.8rem;
     }
     nav {
-      gap: 1.1rem;
+      gap: 1rem;
+      flex: 1;
+      justify-content: flex-end;
     }
+    nav a { min-width: 28px; justify-content: center; }
+    .manage { white-space: nowrap; }
     a span {
       display: none;
     }

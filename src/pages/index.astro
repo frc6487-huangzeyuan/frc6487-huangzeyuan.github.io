@@ -7,70 +7,86 @@ import PostList from '@/components/PostList.astro';
 import SectionHeading from '@/components/SectionHeading.astro';
 import GitHub from '@/components/GitHub.astro';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import BookOpen from '@lucide/astro/icons/book-open';
 import Mail from '@lucide/astro/icons/mail';
 import { profile } from '@/data/profile';
 import { projects } from '@/data/projects';
+import { apps } from '@/data/apps';
 import { getPosts } from '@/utils/blog';
-const recent = (await getPosts()).slice(0, 3);
-const featured = projects.filter((p) => p.featured);
+import { getGuide } from '@/utils/guide';
+
+const [posts, guide] = await Promise.all([getPosts(), getGuide()]);
+const featured = projects.filter((p) => p.featured).slice(0, 3);
+const shortcuts = [
+  { label: '备赛教程', path: 'naict/guide/' },
+  { label: '模型与推理', path: 'naict/#models' },
+  { label: '策略模拟器', path: 'apps/policy-sim/' },
+  { label: '论文笔记', path: 'naict/#papers' },
+];
 ---
 
 <Site type="首页">
   <Hero />
-  <div class="wrap">
-    <div class="camp">
-      <a href={url('/naict/')}>
-        <strong>NAiCT 备赛专栏</strong>
+  <nav class="camp" aria-label="NAiCT 备赛专栏">
+    <div class="wrap">
+      <a class="topic" href={url('naict/')}>
+        <span><BookOpen size={22} /></span>
+        <div>
+          <strong>NAiCT 备赛专栏</strong>
+          <p>{guide.length} 章教程 · 从 Python 到双臂模仿学习</p>
+        </div>
       </a>
-      <span>从 Python 到双臂模仿学习</span>
-      <a href={url('/naict/#models')}>模型与推理 ↗</a>
-      <a href={url('/naict/#papers')}>论文笔记 ↗</a>
+      <div class="shortcuts">
+        {shortcuts.map(({ label, path }) => (
+          <a href={url(path)}>{label}<ArrowUpRight size={15} /></a>
+        ))}
+      </div>
     </div>
-    <section class="featured" id="featured" data-pagefind-ignore>
+  </nav>
+  <div class="wrap">
+    <section id="featured" data-pagefind-ignore>
       <SectionHeading title="精选项目" label="Selected Projects" more="全部项目" path="/projects/" />
       <div class="grid gap-x-6 gap-y-10 md:grid-cols-3">
         {featured.map((project) => (
-          <ProjectCard project={project} />
+          <ProjectCard project={project} heading="h3" />
         ))}
       </div>
       {!featured.length && <p class="empty">暂时还没有精选项目。</p>}
     </section>
-    <section class="latest" data-pagefind-ignore>
-      <SectionHeading title="最新文章" label="Latest Posts" more="全部文章" path="/blog/" />
-      <PostList posts={recent} />
-    </section>
-    <section class="skills">
-      <SectionHeading title="技术方向" label="Focus & Stack" more="关于我" path="/about/" />
-      <div class="focus-grid grid md:grid-cols-2">
-        <div>
-          <p class="intro">{profile.intro}</p>
-          <div class="interests flex flex-wrap gap-x-5 gap-y-3">
-            {profile.interests.map((item) => (
-              <span>{item.en}</span>
-            ))}
-          </div>
-        </div>
-        <dl>
-          {profile.stack.map((group) => (
-            <div>
-              <dt>{group.label}</dt>
-              <dd>{group.items.map((item) => item.replaceAll(' ', '\u00a0')).join('\u00a0· ')}</dd>
-            </div>
+
+    <div class="explore" data-pagefind-ignore>
+      <section class="latest">
+        <SectionHeading title="最新文章" label="Latest Posts" more="全部文章" path="/blog/" />
+        <PostList posts={posts.slice(0, 3)} />
+      </section>
+      <section class="experiments">
+        <SectionHeading title="在线实验" label="Labs" more="全部应用" path="/apps/" />
+        <div class="experiments-list">
+          {apps.slice(0, 3).map((app) => (
+            <a href={url(app.path)}>
+              <div class="media">
+                <img src={url(app.preview)} alt="" width="224" height="126" loading="lazy" decoding="async" />
+              </div>
+              <div>
+                <span>{app.category}</span>
+                <h3>{app.name}</h3>
+              </div>
+              <ArrowUpRight size={18} />
+            </a>
           ))}
-        </dl>
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
+
     <section class="contact flex flex-wrap gap-6 items-center justify-between" id="contact">
       <div>
         <h2 class="section-title">联系我</h2>
         <p>欢迎在 GitHub 上交流项目或提出建议。</p>
       </div>
       <div class="flex flex-wrap gap-3">
+        <a class="button" href={url('about/')}>关于我</a>
         {profile.email && (
-          <a class="button" href={'mailto:' + profile.email}>
-            <Mail size={18} />
-            发送邮件
-          </a>
+          <a class="button" href={'mailto:' + profile.email}><Mail size={18} /> 发送邮件</a>
         )}
         <a class="button" href={profile.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={18} /> GitHub <ArrowUpRight size={16} />
@@ -81,88 +97,139 @@ const featured = projects.filter((p) => p.featured);
 </Site>
 <style>
   .camp {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px 24px;
-    padding: 20px 22px;
-    background: var(--wash, var(--soft));
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--secondary);
-  }
-  .camp a {
-    color: var(--accent);
-  }
-  .camp a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .camp span {
-    margin-right: auto;
-  }
-  @media (max-width: 680px) {
-    .camp span {
-      width: 100%;
-    }
-  }
-  .camp:hover {
-    border-color: var(--accent);
-  }
-  section {
-    padding-block: clamp(3.5rem, 5.8vw, 5.2rem);
-  }
-  .featured {
-    padding-top: clamp(2.6rem, 3.55vw, 3.3rem);
-  }
-  .latest,
-  .contact {
-    border-top: 1px solid var(--line);
-  }
-  .latest {
-    padding-bottom: 0;
-  }
-  .focus-grid {
-    gap: 2.1rem 6%;
-  }
-  .intro {
-    color: var(--secondary);
-    line-height: 1.98;
-  }
-  .interests {
-    margin-top: 1.45rem;
-    font: 400 0.84rem/1.6 var(--font-mono);
-    color: var(--muted);
-  }
-  .interests span:nth-child(-n + 2) {
-    color: var(--accent);
-  }
-  dl div {
-    display: grid;
-    grid-template-columns: 8rem 1fr;
-    gap: 0.4rem;
-    padding-block: 0.88rem;
+    background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
-  dl div:first-child {
-    padding-top: 0;
+  .camp .wrap, .topic, .shortcuts, .shortcuts a, .experiments-list a {
+    display: flex;
+    align-items: center;
   }
-  dt {
-    font-size: 0.935rem;
-    color: var(--secondary);
+  .camp .wrap {
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.22rem;
   }
-  dd {
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
+  .topic {
+    gap: 0.94rem;
+    line-height: 1.5;
+  }
+  .topic span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--wash, var(--soft));
+    color: var(--accent);
+  }
+  .topic strong {
+    font-weight: 620;
+    font-size: 1.07rem;
+  }
+  .topic p, .experiments-list span {
+    margin-top: 0.2rem;
+    font-size: 0.82rem;
     color: var(--muted);
+  }
+  .shortcuts {
+    gap: clamp(1rem, 2.9vw, 2.8rem);
+  }
+  .shortcuts a {
+    gap: 0.4rem;
+    font-weight: 510;
+    font-size: 0.94rem;
+    color: var(--secondary);
+    min-height: 42px;
+  }
+  .shortcuts :global(svg), .experiments-list :global(svg) {
+    color: var(--muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .camp a:hover, .experiments-list a:hover {
+    color: var(--accent);
+  }
+  .shortcuts a:hover :global(svg), .experiments-list a:hover :global(svg) {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+  section {
+    padding-block: clamp(2.5rem, 4.35vw, 4rem);
+    min-width: 0;
+  }
+  .explore, .contact {
+    border-top: 1px solid var(--line);
+  }
+  .explore {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    column-gap: 6%;
+  }
+  .experiments-list a {
+    padding-block: 1.6rem;
+    gap: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  .experiments-list a:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .experiments-list .media {
+    width: clamp(82px, 8.4vw, 120px);
+    border-radius: 7px;
+  }
+  .experiments-list h3 {
+    font-size: 1.08rem;
+    font-weight: 560;
+    margin-top: 0.35rem;
+  }
+  .experiments-list :global(svg) {
+    margin-left: auto;
   }
   .contact p {
-    margin-top: 0.62rem;
+    margin-top: 0.6rem;
     color: var(--muted);
   }
-  @media (max-width: 500px) {
-    dl div {
+  @media (max-width: 940px) {
+    .camp .wrap {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.68rem;
+      padding-bottom: 0.72rem;
+    }
+    .shortcuts {
+      justify-content: space-between;
+    }
+    .explore {
       grid-template-columns: 1fr;
+    }
+    .latest {
+      padding-bottom: 0;
+    }
+    .experiments-list .media {
+      width: clamp(84px, 18vw, 110px);
+    }
+  }
+  @media (max-width: 540px) {
+    .shortcuts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 0.9rem;
+    }
+    .shortcuts a {
+      justify-content: space-between;
+      border-top: 1px solid var(--line);
+      font-size: 0.87rem;
+    }
+    .topic {
+      gap: 0.72rem;
+    }
+    .topic p {
+      font-size: 0.76rem;
+    }
+    .experiments-list a {
+      gap: 0.9rem;
+      padding-block: 1.2rem;
     }
   }
 </style>

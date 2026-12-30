@@ -34,7 +34,11 @@ export const toolGroups: { name: string; label: string; tools: Tool[] }[] = [
       },
     ],
   },
-  { name: 'AI 实验', label: 'AI Experiments', tools: appTools('apps/pathfinding/') },
+  {
+    name: 'AI 实验',
+    label: 'AI Experiments',
+    tools: appTools('apps/policy-sim/', 'apps/pathfinding/'),
+  },
   {
     name: '工程工具',
     label: 'Engineering Tools',

@@ -3,6 +3,7 @@ import Site from '@/layouts/Site.astro';
 import PageHeading from '@/components/PageHeading.astro';
 import { toolGroups } from '@/data/tools';
 import { url } from '@/utils/paths';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Axis3D from '@lucide/astro/icons/axis-3d';
 import ChartSpline from '@lucide/astro/icons/chart-spline';
@@ -15,7 +16,9 @@ const description = '调节参数、验证公式、比较算法。所有计算�
 
 <Site title="交互工具" description={description}>
   <div class="wrap inner-page">
-    <PageHeading title="交互工具" label="Tools" description={description} />
+    <PageHeading title="交互工具" label="Tools" description={description}>
+      <a class="text-link" href={url('apps/')}>预览独立应用 <ArrowRight size={17} /></a>
+    </PageHeading>
     {toolGroups.map((group, i) => {
       const Icon = icons[i] || Wrench;
       return (
@@ -33,7 +36,7 @@ const description = '调节参数、验证公式、比较算法。所有计算�
                 <div>
                   <h3>
                     {tool.name}
-                    {tool.standalone && <span class="tag">HTML</span>}
+                    {tool.standalone && <span class="tag">独立应用</span>}
                   </h3>
                   <p>{tool.description}</p>
                 </div>
@@ -49,7 +52,7 @@ const description = '调节参数、验证公式、比较算法。所有计算�
 </Site>
 <style>
   section {
-    padding: 2.5rem 0;
+    padding: clamp(1.8rem, 3vw, 2.2rem) 0;
     border-top: 1px solid var(--line);
     display: grid;
     grid-template-columns: 36% 1fr;
@@ -69,7 +72,7 @@ const description = '调节参数、验证公式、比较算法。所有计算�
     margin-top: 0.46rem;
     font-size: 0.7rem;
   }
-  a {
+  .tools a {
     display: flex;
     gap: 1rem;
     align-items: center;
@@ -80,12 +83,12 @@ const description = '调节参数、验证公式、比较算法。所有计算�
     border-top: 1px dashed var(--line);
     padding-top: 1.75rem;
   }
-  a :global(svg) {
+  .tools a :global(svg) {
     color: var(--muted);
     flex: none;
   }
   a:hover h3,
-  a:hover :global(svg) {
+  .tools a:hover :global(svg) {
     color: var(--accent);
   }
   h3 {

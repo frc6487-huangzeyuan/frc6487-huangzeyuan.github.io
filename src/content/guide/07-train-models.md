@@ -7,10 +7,12 @@ order: 7
 part: 训练
 tags: [ACT, am_act, 训练, CUDA, 检查点, L40S, 赛场训练策略]
 duration: 55 分钟
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 先看 `meta/info.json` 里 `features.action` 的维度和关节顺序。只用右臂示教时，数据里可能仍有左臂关节。沿用双臂评估脚本时要保留它需要的动作列，不能直接截掉一半。
+
+[第 01 章 · Loss、梯度下降和训练步数](/naict/guide/01-robot-and-stack/#模仿学习)
 
 ## 赛场训练策略
 

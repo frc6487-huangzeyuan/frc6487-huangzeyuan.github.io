@@ -213,3 +213,32 @@ sliders('depth','Pinhole Camera · 针孔成像',[['深度 Z / cm',20,120,1,40],
   label(70,178,'虚拟像平面');label(325,173,'深度 Z');plot.append(svg);
   return 'fₓ = 500 px　X = '+x.toFixed(1)+' cm，Z = '+z+' cm';
 });
+
+sliders('arm','Forward Kinematics · 两关节机械臂',[['底座 q₁ / °',-180,180,1,0],['肘部 q₂ / °',-180,180,1,90]],(plot,a,b)=>{
+  const rad=Math.PI/180, x1=20*Math.cos(a*rad),y1=20*Math.sin(a*rad);
+  const x=x1+15*Math.cos((a+b)*rad),y=y1+15*Math.sin((a+b)*rad);
+  const {svg,add,label}=graphic(370,324,'蓝色连杆与橙色连杆，虚线为可达范围边界');
+  add('path',{d:'M22 162H348 M185 4V320',stroke:'currentColor',opacity:.35});
+  for(const r of [20,140])add('circle',{cx:185,cy:162,r,stroke:'currentColor',opacity:.4,fill:'none','stroke-dasharray':'4 4'});
+  const points=[[185,162],[185+4*x1,162-4*y1],[185+4*x,162-4*y]];
+  points.forEach(([cx,cy],i)=>{
+    if(i)add('line',{x1:points[i-1][0],y1:points[i-1][1],x2:cx,y2:cy,stroke:i===1?'#4087ec':'#e87a39','stroke-width':7});
+  });
+  for(const [cx,cy] of points)add('circle',{cx,cy,r:5,fill:'currentColor'});
+  label(354,157,'x');label(197,13,'y');label(40,30,'R = 35 cm');
+  plot.append(svg);
+  return '末端 ('+x.toFixed(2)+', '+y.toFixed(2)+') cm　距底座 '+Math.hypot(x,y).toFixed(2)+' cm';
+});
+sliders('loss','Gradient Descent · 同一个参数更新 8 次',[['学习率 η',0,1.1,.05,.1],['起点 / mm',0,80,1,60]],(plot,eta,x)=>{
+  const a=[x];
+  for(let i=0;i<8;i++)a.push(a[i]-eta*2*(a[i]-40));
+  const {svg,add,label}=graphic(360,206,'横轴为更新次数，纵轴为预测开度，虚线为均值 40 mm');
+  const span=Math.max(45,...a.map(v=>Math.abs(v-40)));
+  const y=v=>92-(v-40)*72/span;
+  add('path',{d:'M42 92H345',stroke:'currentColor','stroke-dasharray':'4 4',opacity:.6});
+  for(const v of [40-span,40,40+span])label(20,y(v)+4,Math.round(v),12);
+  add('polyline',{points:a.map((v,i)=>(44+37*i)+','+y(v)).join(' '),stroke:'#4087ec',fill:'none','stroke-width':2.5});
+  a.forEach((v,i)=>{add('circle',{cx:44+37*i,cy:y(v),r:4,fill:'#4087ec'});label(44+37*i,188,i)});
+  plot.append(svg);
+  return '第 1 步 '+a[1].toFixed(2)+' mm，第 8 步 '+a[8].toFixed(2)+' mm。虚线对应 40 mm。';
+});

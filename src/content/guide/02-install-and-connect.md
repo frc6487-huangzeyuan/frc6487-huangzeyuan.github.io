@@ -7,10 +7,12 @@ order: 2
 part: 准备
 tags: [环境部署, Ubuntu, Conda, udev, 连接检查]
 duration: 50 分钟
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 插上两条主臂的数据线，电脑可能会列出 `ttyACM0` 和 `ttyACM1`，也可能是 `ttyUSB0` 和 `ttyUSB1`。末尾的数字表示枚举顺序，不能据此判断左右。下面用 `ttyACM` 举例，实际名称看这台电脑的输出。
+
+[第 01 章 · SSH、终端和 Python 解释器](/naict/guide/01-robot-and-stack/#开发环境)
 
 ## Ubuntu 基础工具与显卡驱动
 

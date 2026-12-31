@@ -33,6 +33,7 @@ const total = Math.max(1, Math.ceil(items.length / size));
 const description = blog
   ? '记录机器人与自主系统的论文阅读、算法推导和实验过程。'
   : '青少年具身智能大赛 · 高中组。用 AlohaMini 练单臂夹取，从第一段示范到真机试夹。';
+const basics = entries.find(entry => entry.id === '01-robot-and-stack');
 const training = entries.find(entry => entry.id === '07-train-models');
 const matchDay = entries.find(entry => entry.id === '10-competition-day');
 const categories = blog ? posts.map(p => p.data.category) : entries.map(p => p.data.part);
@@ -65,6 +66,7 @@ const summary = blog ? `${items.length} 篇文章` : `${items.length} 章教程`
             <p data-pagefind-meta="description">{description}</p>
           </div>
           <nav aria-label="赛场速查" data-pagefind-ignore>
+            {basics && <a class="button" href={guideLink(basics) + "#参赛前置知识"}>参赛前置知识</a>}
             {training && <a class="button" href={guideLink(training) + '#赛场训练策略'}>
               <Play size={16} />训练策略
             </a>}

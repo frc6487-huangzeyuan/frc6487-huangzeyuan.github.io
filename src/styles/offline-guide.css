@@ -51,3 +51,10 @@ li:has(input:checked) { color: #00665c; }
   h2, h3 { break-after: avoid; }
 }
 th:first-child { min-width: 4.7em; }
+
+/* 离线版直接使用 KaTeX 一并导出的 MathML。 */
+.katex-html { display: none; }
+.katex-display { display: block; overflow-x: auto; padding: 0.7rem 0; }
+.katex-display math { display: block math; margin-inline: auto; }
+.paper-chart { margin-inline: auto; --text:#162344; --blue:#3268c9; --accent:#00776a; --muted:#618095; }
+.paper-chart svg { display: block; max-width: 100%; width: 28rem; margin-inline: auto; }

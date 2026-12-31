@@ -1,4 +1,5 @@
 ---
+import { url } from '@/utils/paths';
 import Site from '@/layouts/Site.astro';
 import GitHub from '@/components/GitHub.astro';
 import Mail from '@lucide/astro/icons/mail';
@@ -8,7 +9,7 @@ import { profile } from '@/data/profile';
 const history = [
   { title: '教育背景', label: 'Education', entries: profile.education },
   { title: '竞赛经历', label: 'Competitions', entries: profile.competitions },
-];
+].filter(group => group.entries.length);
 ---
 
 <Site title="关于我" description={profile.intro} type="关于">
@@ -44,7 +45,7 @@ const history = [
               {i.zh}
               <span>{i.en}</span>
             </dt>
-            <dd>{i.detail}</dd>
+            <dd>{i.detail} <a class="interest-link" href={url(i.path)}>{i.link}<ArrowUpRight size={15} /></a></dd>
           </div>
         ))}
       </dl>
@@ -73,11 +74,6 @@ const history = [
           <h2>{group.title}</h2>
           <span class="micro">{group.label}</span>
         </div>
-        {group.entries.length === 0 ? (
-          <p class="placeholder" data-pagefind-ignore>
-            待补充
-          </p>
-        ) : (
           <dl>
             {group.entries.map((entry) => (
               <div>
@@ -89,7 +85,6 @@ const history = [
               </div>
             ))}
           </dl>
-        )}
       </section>
     ))}
   </div>
@@ -142,8 +137,16 @@ const history = [
     font: 400 0.83rem var(--font-mono);
     color: var(--muted);
   }
-  dd,
-  .placeholder {
+  .interest-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  .interest-link:hover { color: var(--accent-strong); }
+  dd {
     font-size: 0.96rem;
     color: var(--muted);
     margin-top: 0.5rem;

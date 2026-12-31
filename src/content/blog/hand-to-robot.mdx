@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/hand-to-robot.svg
+coverAlt: 手部关键点与机器人夹爪
 title: "看懂人手动作，离机器人学会抓取还有多远？"
 description: "从 HaMeR、HaWoR 和 ACE-Ego-Hand 读到 TrajBooster，动手区分相机运动与手腕运动，再看跨机器人迁移需要哪些数据。"
 date: 2026-12-28
@@ -18,6 +20,11 @@ import CameraFrame from '@/components/CameraFrame.astro';
 ## HaMeR 先回答手是什么姿态
 
 [MANO](https://mano.is.tue.mpg.de/) 用一组参数表示手的形状和姿态。手指的相对长度属于形状，指关节弯了多少属于姿态。给出参数，可以用 [manotorch](https://github.com/lixiny/manotorch) 这样的实现生成手部网格与关节位置。从照片反过来估计这些参数，才是重建模型要解决的问题。
+
+<figure class="paper-chart">
+<a href="/images/papers/hamer.png"><img src="/images/papers/hamer.png" width="1630" height="599" loading="lazy" alt="HaMeR 图 2，上排是不同来源的手部样本，下排从裁剪图像开始，经过姿态和形状估计，最后得到手部网格，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2312.05251v1#page=3">HaMeR · Pavlakos 等，原文图 2</a>　上排是不同来源的手部样本，下排从裁剪图像开始，经过姿态和形状估计，最后得到手部网格。</figcaption>
+</figure>
 
 [HaMeR](https://geopavlakos.github.io/hamer/) 先对手部图像块进行视觉编码，再用 Transformer 解码器估计 MANO 参数和相机参数。带 3D 标注的样本能直接约束空间结构。只有 2D 标注时，可以把预测关节投影回图片，比较像素位置。深度不同的手势可能投影得很像，所以还要引入手部姿态的先验约束。
 
@@ -39,6 +46,11 @@ import CameraFrame from '@/components/CameraFrame.astro';
 <p><a href="https://arxiv.org/abs/2501.02973">HaWoR ↗</a>　第一视角视频里，手和相机常常一起移动。作者分别估计手相对于镜头的运动和镜头在世界中的轨迹，再将二者合并。手暂时离开画面时，网络利用上下文补全动作，从而获得连续的世界坐标轨迹。</p>
 </aside>
 
+<figure class="paper-chart">
+<a href="/images/papers/hawor.png"><img src="/images/papers/hawor.png" width="1630" height="759" loading="lazy" alt="HaWoR 图 2，上面估计手相对相机的运动，下面估计相机轨迹，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2501.02973v1#page=3">HaWoR · Zhang 等，原文图 2</a>　上面估计手相对相机的运动，下面估计相机轨迹。两路汇合后，才能把手放回世界坐标系。</figcaption>
+</figure>
+
 先做一个只考虑横向平移的实验。手腕停在桌面上，相机沿着桌边向右移动。拖动滑块，让相机越过手腕的位置。
 
 <CameraFrame />
@@ -57,6 +69,11 @@ $$
 
 [ACE-Ego-Hand](https://ggxxii.github.io/ace-ego-hand/) 利用了视频模型学到的时空特征。先把整段视频压缩成潜在表示，在不额外加噪的情况下读取扩散 Transformer 的中间特征，再用双向时空解码器恢复手的运动。网络能借助遮挡前和遮挡后的画面，这是离线整理视频时很有用的条件。
 
+<figure class="paper-chart">
+<a href="/images/papers/ace.png"><img src="/images/papers/ace.png" width="1642" height="351" loading="lazy" alt="ACE-Ego-Hand 图 2，沿输入视频往右看，视频扩散模型提取时序特征，解码器从中恢复三维手部运动，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2608.20308v3#page=4">ACE-Ego-Hand · Liu 等，原文图 2</a>　沿输入视频往右看，视频扩散模型提取时序特征，解码器从中恢复三维手部运动。</figcaption>
+</figure>
+
 有两个地方容易读错。
 
 1. **用扩散模型也可以不生成视频。** 这里把视频模型当作特征提取器。[Diffusion Policy](/blog/diffusion-and-flow/) 则反复更新一段带噪的机器人动作。两者的输出和使用时间都不同。
@@ -67,6 +84,11 @@ $$
 ## TrajBooster 里十分钟数据的前提
 
 人手有多根手指，平行夹爪只有一个开合自由度。即使两种机器人都有双臂，臂长、关节数量、底盘和可达空间也可能不同。一个可比较的中间量是每只手末端随时间变化的位置和朝向。
+
+<figure class="paper-chart">
+<a href="/images/papers/trajbooster.png"><img src="/images/papers/trajbooster.png" width="1678" height="724" loading="lazy" alt="TrajBooster 图 1，左下角是已有的机器人数据，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2509.11839v3#page=1">TrajBooster · Liu 等，原文图 1</a>　左下角是已有的机器人数据。沿着上方箭头看，提取出的轨迹还要在仿真中重定向，最后才用目标机器人的少量示范微调。</figcaption>
+</figure>
 
 [TrajBooster](https://arxiv.org/abs/2509.11839) 研究的是从轮式人形机器人迁移到双足机器人。它用双臂末端的六维位姿轨迹连接两种身体，在仿真中由全身控制器把参考轨迹转换为目标机器人可执行的动作，再把源端的视觉和语言与目标动作配对，作为模型进一步训练的材料。这篇论文没有直接把人手视频变成双臂控制命令。
 

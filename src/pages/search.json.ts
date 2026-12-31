@@ -44,7 +44,7 @@ export const GET: APIRoute = async () => {
       type: '项目',
       url: url('projects/' + p.slug + '/'),
       description: p.summary,
-      content: [p.category, ...p.tech, ...p.description].join(' '),
+      content: [p.category, ...(p.alsoIn ?? []), ...p.tech, ...p.description].join(' '),
     })),
     ...apps.map((a) => ({
       title: a.name,

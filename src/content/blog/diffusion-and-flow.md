@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/diffusion-and-flow.svg
+coverAlt: 分散的采样点沿不同路径汇聚
 title: "从 Diffusion Policy 到 π₀.₅，机器人怎样选一条路？"
 description: "读懂 Push-T 的三个时间窗口、流匹配的速度场和 π₀.₅ 的跨场景实验，再看 X-VLA 如何让模型适配不同机器人。"
 date: 2026-12-28
@@ -18,6 +20,11 @@ tags: ["NAiCT", "Diffusion Policy", "π₀.₅", "X-VLA", "流匹配"]
 ## Diffusion Policy 去噪的对象是动作
 
 [Chi 等人的 Diffusion Policy](https://diffusion-policy.cs.columbia.edu/) 把一段示范动作写成一个矩阵。每一行是一个时刻，每一列是一个动作维度。相机图像和机器人状态提供条件，模型在**动作矩阵**上做去噪。
+
+<figure class="paper-chart">
+<a href="/images/papers/diffusion.png"><img src="/images/papers/diffusion.png" width="1618" height="463" loading="lazy" alt="Diffusion Policy 图 2，从左向右读，图像和状态用作条件，反复去噪的是中间那段动作，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2303.04137v5#page=3">Diffusion Policy · Chi 等，原文图 2</a>　从左向右读，图像和状态用作条件，反复去噪的是中间那段动作。右侧展示了两种网络结构。</figcaption>
+</figure>
 
 训练时，从数据中取一段动作 $A$，采样噪声等级 $k$ 和高斯噪声 $\epsilon$。用标准的噪声预测写法构造带噪样本
 
@@ -79,6 +86,11 @@ print(executable_slice(list(range(19, 35)), 2, 6))
 
 [π₀ 原论文](https://arxiv.org/abs/2410.24164) 把视觉语言主干与动作专家结合。用流匹配理解动作专家，可以先看一条连接噪声 $\epsilon$ 与示范动作 $A$ 的直线。下面把时间定义成从噪声走向动作。
 
+<figure class="paper-chart">
+<a href="/images/papers/pi0.png"><img src="/images/papers/pi0.png" width="1684" height="498" loading="lazy" alt="π₀ 图 3，跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2410.24164v4#page=4">π₀ · Black 等，原文图 3</a>　跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息。</figcaption>
+</figure>
+
 $$
 x_s=(1-s)\epsilon+sA,\qquad 0\le s\le1.
 $$
@@ -93,6 +105,11 @@ $$
 <strong>原论文摘要 · 中文概述</strong>
 <p><a href="https://arxiv.org/abs/2504.16054">π₀.₅ · Physical Intelligence ↗</a>　如果换一间从未见过的厨房，机器人还能收拾餐具吗？团队把多种机器人的操作记录、网络视觉语言数据和高层任务标注一起用于训练。模型既学习判断下一件该做的事，也学习具体的动作。作者在陌生住宅中展示了整理厨房和卧室等需要连续完成多个步骤的任务。</p>
 </aside>
+
+<figure class="paper-chart">
+<a href="/images/papers/pi05.png"><img src="/images/papers/pi05.png" width="1684" height="689" loading="lazy" alt="π₀.₅ 图 3，右半边把高层任务预测和连续动作分开了，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2504.16054v1#page=4">π₀.₅ · Physical Intelligence，原文图 3</a>　右半边把高层任务预测和连续动作分开了。选错要收拾的物品和伸手没夹住，可以沿这两条线分别排查。</figcaption>
+</figure>
 
 [π₀.₅ 论文图 4](https://arxiv.org/html/2504.16054v1) 展示了多类训练来源。除了机器人动作，还有高层子任务标注和视觉语言数据。论文的预训练阶段用离散动作 token 学习，后训练阶段引入流匹配动作专家。高层语义能表达“拿起枕头”，连续动作则负责把机械臂移动到合适的位置。
 
@@ -116,6 +133,11 @@ $$
 ## X-VLA 把机器人差异放在哪里
 
 [X-VLA 原论文表 1](https://arxiv.org/html/2510.10274v1) 给出一条逐步增加改动的对照路径。模型通过可学习的软提示向量，编码不同机器人或数据域的特征。自然语言提供任务目标，软提示则帮助共享模型适应具体的机器人。
+
+<figure class="paper-chart">
+<a href="/images/papers/x-vla.png"><img src="/images/papers/x-vla.png" width="1606" height="434" loading="lazy" alt="X-VLA 图 2，比较四种接入不同机器人的做法，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2510.10274v1#page=4">X-VLA · Zheng 等，原文图 2</a>　比较四种接入不同机器人的做法。最右侧的软提示和观测一起进入模型。</figcaption>
+</figure>
 
 以 Simpler-WidowX 的适配成功率为例，表中加入软提示之前一行为 64.6%，加入后为 73.8%，相差 9.2 个百分点。后面还有扩大模型和两阶段适配等变化，不能把最后一行的全部提升归给软提示。
 

@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/09-evaluate-and-debug.svg
+coverAlt: 夹爪与方块的位置偏差
 title: 评估与排错
 description: 换几个起点试夹，分开记录抓空、夹偏和提起后滑落。
 order: 9
@@ -12,11 +14,7 @@ updated: 2026-12-30
 
 ## 评估流程与成功标准
 
-课程 8.1 节把评估分为三步：
-
-1. **启动机器人控制端**：在树莓派启动 `alohamini_host`，建立硬件通信。
-2. **加载训练模型**：在推理 PC 加载检查点，配置与训练一致的任务描述和推理环境。
-3. **执行并保存评估数据**：策略根据实时观测生成动作，机器人自主执行，同时把过程数据保存成新数据集，供后续可视化分析。
+桌上贴两个小标记，一个在中间，一个在右后角。每次只换方块起点，夹爪起始姿态、相机和检查点都保持一致。先说好怎么判，再按顺序试，别等看完录像才定标准。
 
 练习时可以这样记一次成功：指定的手臂独立夹起方块，方块离桌后保持 3 秒没有滑落。3 秒是方便队内对比的约定。正式评测按当届赛题计分。
 
@@ -24,29 +22,42 @@ updated: 2026-12-30
 
 `evaluate_bi.py` 按设备的完整动作顺序发指令。先在仿真或离线回放中检查两侧输出，尤其留意空闲臂。示教时左臂没动，不保证推理时也不动。发现意外动作时暂停上机，核对检查点和设备的关节顺序。
 
-树莓派端启动 host：
+在树莓派的终端启动 host，已经启动就不用重复执行。
 
 ```bash
-ssh pi5@<树莓派IP>
 conda activate lerobot_alohamini
 cd ~/lerobot_alohamini
 python -m lerobot.robots.alohamini.alohamini_host \
   --robot_model alohamini2pro
 ```
 
-PC 端沿用双臂设备的评估入口，任务名与第 5 章一致。
+在接机器人的本地 1 上，先退出遥操作和采集程序。下面沿用[第八章](/naict/guide/08-cloud-training/#只取回这次要试的模型)的解压目录。`002000` 是举例，换成实际下载的版本。若是本地训练，直接填完整的 `outputs/<运行名>/checkpoints/<步数>/pretrained_model`。
+
+**模型从哪儿读，结果往哪儿写？** `--hf_model_id` 填本机模型目录。`--hf_dataset_id` 是新建的评估数据集标识，这里用 `team_demo/eval_pickup_a1`。再测一轮就换成 `team_demo/eval_pickup_a2`。不要写训练集的名字。
+
+先在 PC 上核对当前版本的参数和文件，下面这段只做检查。
 
 ```bash
 conda activate lerobot_alohamini
 cd ~/lerobot_alohamini
-python examples/alohamini/evaluate_bi.py \
+MODEL=outputs/right_act_v1_a-002000/pretrained_model
+ls "$MODEL/config.json"
+python examples/alohamini/evaluate_bi.py --help
+```
+
+确认配置、两侧动作顺序、相机对应关系和停机方式后，再按现场要求做真机评估。下面这段会发出动作指令。命令明确关闭了评估数据上传，若现场版本不支持该开关，先确认它怎么处理上传，再运行。
+
+```bash
+read -rp "树莓派 IP: " ROBOT_IP
+test -f "$MODEL/config.json" && python examples/alohamini/evaluate_bi.py \
   --num_episodes 3 \
-  --fps 20 \
-  --episode_time 45 \
+  --fps 30 \
+  --episode_time 20 \
   --task_description "pickup" \
-  --hf_model_id outputs/train/act_test/checkpoints/100000/pretrained_model \
-  --hf_dataset_id /home/<用户>/.cache/huggingface/lerobot/<队伍>/eval_test \
-  --remote_ip <树莓派IP> \
+  --hf_model_id "$MODEL" \
+  --hf_dataset_id team_demo/eval_pickup_a1 \
+  --dataset.push_to_hub false \
+  --remote_ip "${ROBOT_IP:?请填写树莓派地址}" \
   --robot_id my_alohamini \
   --robot_model alohamini2pro
 ```
@@ -55,27 +66,27 @@ python examples/alohamini/evaluate_bi.py \
 
 | 参数 | 含义 | 注意 |
 | --- | --- | --- |
-| `--num_episodes` | 评估回合数，默认 1 | 至少多次重复，避免一次偶然成功/失败 |
-| `--fps` | 策略推理与机器人控制频率（Hz），默认 20 | 与设备/模型推理能力匹配，记录实际值 |
-| `--episode_time` | 单回合最大执行秒数 | 超时自动结束并记为超时，按任务时长设置 |
+| `--num_episodes` | 评估回合数，本例 3 次 | 至少多次重复，避免一次偶然成功/失败 |
+| `--fps` | 目标节奏，本例按采集时的 30 Hz 设置 | 与设备/模型推理能力匹配，记录实际值 |
+| `--episode_time` | 单回合最大执行秒数 | 到时结束，不会自动判断夹取是否成功 |
 | `--task_description` | 任务描述 | 必须与训练数据集任务一致，例如 `"pickup"` |
 | `--hf_model_id` | 训练完成的 Policy 模型目录，必填 | 指向 `.../checkpoints/<step>/pretrained_model` |
-| `--hf_dataset_id` | 评估数据保存路径，必填 | 单独新目录/新数据集，避免覆盖训练数据 |
+| `--hf_dataset_id` | 评估数据集标识 | 使用新的 `队伍/名称`，查看录像时用同一个标识 |
 | `--remote_ip` | 树莓派 IP，默认 `127.0.0.1` | 换成当前机器人地址 |
 | `--robot_id` | 机器人 ID | 用于标识本次评估机器人 |
 | `--robot_model` | 机器人型号，默认 `alohamini1` | 必须与树莓派端一致，`alohamini2pro` |
 
-课程参数表还提到 `--policy.push_to_hub` 默认 `false`，一般无需上传评估数据。
+这份 `evaluate_bi.py` 把 `--hf_dataset_id` 传给 `LeRobotDataset.create(repo_id=...)`。默认缓存下，结果在 `~/.cache/huggingface/lerobot/team_demo/eval_pickup_a1/`。脚本里的 `--dataset.push_to_hub` 默认开启，第七章设的 `--policy.push_to_hub=false` 只管训练模型，管不到这里。
 
 ## 单臂通用示例：lerobot-rollout
 
-教程 8.2 节给出单臂 `lerobot-rollout` 示例，适合理解通用评估入口：
+下面是对照用的另一套设备（SO-101）。AlohaMini 即使只练右臂，也继续用上面的 `evaluate_bi.py`，可直接跳到下一节。
 
 ```bash
 conda activate lerobot_alohamini
 lerobot-rollout \
   --strategy.type=base \
-  --policy.path=/home/<用户>/lerobot_alohamini/outputs/train/act_test/checkpoints/last/pretrained_model \
+  --policy.path="${SO101_MODEL:?请先指定单臂设备自己的模型目录}" \
   --robot.type=so101_follower \
   --robot.id=arm_follower \
   --robot.port=/dev/arm_follower \
@@ -92,11 +103,12 @@ lerobot-rollout \
 
 ```bash
 lerobot-dataset-viz \
-  --repo-id <队伍>/eval_test \
+  --repo-id team_demo/eval_pickup_a1 \
+  --episode-index 0 \
   --display-compressed-images
 ```
 
-注意 `--repo-id` 应与 `--hf_dataset_id` 对应的数据集标识一致；若命令行提示找不到，先用 `ls` 确认实际保存路径与 `meta/info.json`。逐回合对照成功标准，记录成功/失败、执行时长、失败阶段和异常动作，不要只看最终物体位置。
+这次录了 3 回合，依次把索引改为 `0`、`1`、`2`。先记有没有离桌，再看保持了多久。如果夹起来又滑落，回到手指刚闭合的那几帧找原因。
 
 ## 从失败的那一帧查起
 
@@ -110,7 +122,7 @@ lerobot-dataset-viz \
 | 放置偏移 | 目标位置、释放时机、搬运路径 | 示教放置点不一致、释放过早/过晚、相机位移 |
 | 超时 | `--episode_time`、动作停滞/抖动 | 模型陷入无效动作、推理卡顿、任务本身超出能力 |
 
-排查时遵循“每次只改一个变量”：先固定场景、物体起点、相机和检查点，只调整数据或训练参数中的一项，再在相同评估条件下复测；否则无法判断改进来自哪里。评估数据与训练数据不要混用同一目录，避免污染训练集。
+如果中间位置和右后角各试 3 次，分别成功 3 次和 0 次，记录就写“中间 3/3，右后角 0/3”。只报合计 50%，下一轮就不知道该补哪里。这里是记法示例，次数少也别急着给模型下结论。
 
 ## 常见问题排查清单
 
@@ -119,14 +131,12 @@ lerobot-dataset-viz \
 - **校准漂移**：机器人动作方向或范围异常，检查 Leader/从臂校准文件是否匹配当前 ID，必要时重校准。
 - **相机映射左右互换**：回放时左腕显示右侧画面，核对 `wrist_left`/`wrist_right` 设备节点与配置，重新采集或修正配置后再评估。
 - **掉帧/延迟**：检查 `--fps` 是否超过设备能力、网络是否拥塞、相机数量是否过多；推理慢时观察是否出现动作停顿。
-- **任务描述不一致**：`--task_description` 与训练数据集任务不同，策略可能无法正确理解指令。
+- **换了任务文字却没反应**。`pickup` 便于追溯数据。普通 ACT 没有语言输入时，修改文字不会让夹爪改抓另一种颜色。
 
-## 自检清单
+## 下一轮该补哪种示范？
 
-- [ ] 评估前已写清可观察的成功标准，并固定场景与物体起点。
-- [ ] 能解释 `evaluate_bi.py` 每个参数，`--hf_model_id` 指向 `pretrained_model`。
-- [ ] 评估数据保存到新目录，未覆盖训练数据。
-- [ ] 能用 `lerobot-dataset-viz` 查看评估过程并逐回合记录。
-- [ ] 分开记录抓空、夹偏、滑落和超时，写明各起点的成功次数与总次数。
+- [ ] 每个起点都记了成功次数和总次数，超时也计入总数。
+- [ ] 回放失败回合，记下第一次偏离的位置。闭爪前已经偏了就查接近路线，抬起后才掉就看闭爪和抬升时机。
+- [ ] 选最常出错的一个起点，只改一个条件，保留原模型在同一起点的结果作对照。
 
 评估稳定后，按 [比赛日流程与检查表](/naict/guide/10-competition-day/) 做赛前准备。

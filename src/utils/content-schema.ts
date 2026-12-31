@@ -2,6 +2,8 @@ import { z } from 'astro/zod';
 
 // 编辑器和构建共用同一份字段约束，推送前即可发现不符合内容集合要求的文档。
 const common = {
+  cover: z.string().optional(),
+  coverAlt: z.string().optional(),
   title: z.string().trim().min(1),
   description: z.string().trim().min(1),
   updated: z.coerce.date().optional(),
@@ -14,8 +16,6 @@ export const contentSchema = {
     ...common,
     date: z.coerce.date(),
     category: z.string().trim().min(1),
-    cover: z.string().optional(),
-    coverAlt: z.string().optional(),
   }),
   guide: z.object({
     ...common,

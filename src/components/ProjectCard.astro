@@ -1,4 +1,6 @@
 ---
+import Play from '@lucide/astro/icons/play';
+import BookOpen from '@lucide/astro/icons/book-open';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import { url } from '@/utils/paths';
 import type { Project } from '@/data/projects';
@@ -7,35 +9,68 @@ interface Props {
   heading?: 'h2' | 'h3';
 }
 const { project: p, heading: Heading = 'h2' } = Astro.props;
+const guide = p.demo === '/naict/';
 ---
 
-<a class="project" data-item={p.category} href={url('/projects/' + p.slug + '/')}>
-  <div class="media">
-    <img
-      src={url(p.cover)}
-      alt={p.title + ' 项目预览'}
-      width="960"
-      height="540"
-      loading="lazy"
-      decoding="async"
-    />
-  </div>
-  <div class="flex justify-between items-center gap-2 mt-5">
-    <Heading class="title">
-      {p.name}
-      <span>{p.title}</span>
-    </Heading>
-    <ArrowUpRight size={19} />
-  </div>
-  <p>{p.summary}</p>
-  <div class="flex flex-wrap gap-2 mt-4">
-    {p.tech.map((t) => (
-      <span class="tag">{t}</span>
-    ))}
-  </div>
-</a>
+<div class="project-wrap" data-item={p.category} data-also-in={JSON.stringify(p.alsoIn)}>
+  <a class="project" href={url('/projects/' + p.slug + '/')}>
+    <div class="media">
+      <img
+        src={url(p.cover)}
+        alt={p.title + ' 项目预览'}
+        width="960"
+        height="540"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <div class="flex justify-between items-center gap-2 mt-5">
+      <Heading class="title">
+        {p.name}
+        <span>{p.title}</span>
+      </Heading>
+      <ArrowUpRight size={19} />
+    </div>
+    <p>{p.summary}</p>
+    <div class="flex flex-wrap gap-2 mt-4">
+      {p.tech.map((t) => (
+        <span class="tag">{t}</span>
+      ))}
+    </div>
+  </a>
+  {p.demo && (
+    <a class="launch" href={url(p.demo)} aria-label={(guide ? '打开专栏' : '直接运行') + ' · ' + p.title}>
+      {guide ? <BookOpen size={15} /> : <Play size={14} />}
+      {guide ? '打开专栏' : '直接运行'}
+    </a>
+  )}
+</div>
 <style>
+  .project-wrap {
+    position: relative;
+    min-width: 0;
+  }
+  .launch {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    min-height: 36px;
+    padding: 0.35rem 0.73rem;
+    font-size: 0.81rem;
+    font-weight: 550;
+    color: var(--accent);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 2px 12px #07133420;
+  }
+  .launch:hover, .launch:focus-visible { background: var(--accent); color: var(--on-accent); }
+  @media (pointer: coarse) { .launch { min-height: 44px; } }
   .project {
+    height: 100%;
     container-type: inline-size;
     display: flex;
     flex-direction: column;

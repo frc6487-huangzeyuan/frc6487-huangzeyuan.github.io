@@ -2,6 +2,7 @@
 import Site from '@/layouts/Site.astro';
 import PageHeading from './PageHeading.astro';
 import PostList from './PostList.astro';
+import GuideIndex from './GuideIndex.astro';
 import GuideList from './GuideList.astro';
 import Filters from './Filters.astro';
 import Pagination from './Pagination.astro';
@@ -9,9 +10,11 @@ import Archive from '@lucide/astro/icons/archive';
 import Rss from '@lucide/astro/icons/rss';
 import ArrowLeft from '@lucide/astro/icons/arrow-left';
 import Calculator from '@lucide/astro/icons/calculator';
+import Download from '@lucide/astro/icons/download';
+import ListChecks from '@lucide/astro/icons/list-checks';
 import Play from '@lucide/astro/icons/play';
 import { getPosts } from '@/utils/blog';
-import { getGuide } from '@/utils/guide';
+import { getGuide, guideLink } from '@/utils/guide';
 import type { Collection } from '@/utils/content-schema';
 import { catalog } from '@/utils/catalog';
 import { url } from '@/utils/paths';
@@ -29,43 +32,115 @@ const items = blog ? posts : entries;
 const total = Math.max(1, Math.ceil(items.length / size));
 const description = blog
   ? '记录机器人与自主系统的论文阅读、算法推导和实验过程。'
-  : '仅适用于青少年具身智能大赛（赛道四）高中组。赛场时间有限，建议只训练单臂夹取。下面以右臂为例，讲怎么录示范、查数据和上机试夹。';
+  : '青少年具身智能大赛 · 高中组。用 AlohaMini 练单臂夹取，从第一段示范到真机试夹。';
+const training = entries.find(entry => entry.id === '07-train-models');
+const matchDay = entries.find(entry => entry.id === '10-competition-day');
 const categories = blog ? posts.map(p => p.data.category) : entries.map(p => p.data.part);
 const tags = items.flatMap(item => item.data.tags);
 const section = blog ? '博客' : '教程';
 const summary = blog ? `${items.length} 篇文章` : `${items.length} 章教程`;
 ---
 <Site title={current > 1 ? `${name} · 第 ${current} 页` : name} description={description} type={blog ? '博客' : '专栏'}>
-  <div class="wrap inner-page catalog-page">
-    {!blog && <a class="back-link" href={url('naict/')} data-pagefind-ignore>
-      <ArrowLeft size={17} /> 赛道四专栏
-    </a>}
-    <PageHeading label={blog ? 'Blog' : 'Guide'} title={name} description={description}>
-      <nav aria-label={section + '相关链接'}>
-        {blog ? (
-          <>
-            <a class="text-link" href={url('blog/archive/')}><Archive size={17} />文章归档</a>
-            <a class="text-link" href={url('rss.xml')}><Rss size={17} />订阅 RSS</a>
-          </>
-        ) : (
-          <>
-            <a class="text-link" href={url('naict/cheatsheet/')}><Calculator size={17} />公式速查</a>
-            <a class="text-link" href={url('apps/policy-sim/')}><Play size={17} />策略模拟器</a>
-          </>
-        )}
-      </nav>
-    </PageHeading>
-    <Filters label={blog ? '文章分类' : '教程部分'} categories={categories} tags={tags}
-      current={current} summary={summary} total={total} />
-    <div data-pagefind-ignore>
-      {blog ? <PostList posts={posts} expanded current={current} /> : <GuideList entries={entries} current={current} />}
-      {!blog && !entries.length && <p class="empty">教程正在整理中。</p>}
+  <div class:list={["wrap inner-page catalog-page", { "guide-page": !blog }]}>
+    {blog ? (
+      <PageHeading label="Blog" title={name} description={description}>
+        <nav aria-label="文章相关链接">
+          <a class="text-link" href={url('blog/archive/')}><Archive size={17} />文章归档</a>
+          <a class="text-link" href={url('rss.xml')}><Rss size={17} />订阅 RSS</a>
+        </nav>
+      </PageHeading>
+    ) : (
+      <header class="guide-intro">
+        <div class="guide-actions" data-pagefind-ignore>
+          <a class="back-link" href={url('naict/')}><ArrowLeft size={17} />赛道四专栏</a>
+          <nav aria-label="教程相关链接">
+            {entries.length > 0 && import.meta.env.PROD && <a class="text-link" href={url('naict/NAiCT-Guide.html')} download="NAiCT-Guide.html"><Download size={16} />下载离线版</a>}
+            <a class="text-link" href={url('naict/cheatsheet/')}><Calculator size={16} />公式速查</a>
+            <a class="text-link" href={url('apps/policy-sim/')}><Play size={16} />策略模拟器</a>
+          </nav>
+        </div>
+        <div class="guide-lead">
+          <div>
+            <h1 data-pagefind-meta="title">{name}</h1>
+            <p data-pagefind-meta="description">{description}</p>
+          </div>
+          <nav aria-label="赛场速查" data-pagefind-ignore>
+            {training && <a class="button" href={guideLink(training) + '#赛场训练策略'}>
+              <Play size={16} />训练策略
+            </a>}
+            {matchDay && <a class="button" href={guideLink(matchDay) + '#比赛日检查表'}>
+              <ListChecks size={18} />比赛日检查表
+            </a>}
+          </nav>
+        </div>
+      </header>
+    )}
+    <div class:list={{ 'guide-layout': !blog }}>
+      {!blog && <GuideIndex entries={entries} />}
+      <div class="listing">
+        <Filters label={blog ? '文章分类' : '教程部分'} categories={categories} tags={tags}
+          current={current} summary={summary} total={total} />
+        <div data-pagefind-ignore>
+          {blog ? <PostList posts={posts} expanded current={current} /> : <GuideList entries={entries} current={current} />}
+          {!blog && !entries.length && <p class="empty">教程正在整理中。</p>}
+        </div>
+        <Pagination current={current} total={total} baseHref={root} label={section + '分页导航'} />
+      </div>
     </div>
-    <Pagination current={current} total={total} baseHref={root} label={section + '分页导航'} />
   </div>
 </Site>
 <style>
   .catalog-page { max-width: 1080px; }
   nav { display: flex; gap: 1.15rem; flex-wrap: wrap; align-items: center; }
-  .back-link { margin-bottom: 1.45rem; }
+  .guide-page { max-width: 1160px; padding-top: clamp(1.2rem, 2.8vw, 2.5rem); }
+  .guide-actions, .guide-lead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .guide-actions { margin-bottom: 1.4rem; }
+  .guide-actions a { font-size: 0.86rem; margin: 0; }
+  .guide-lead nav { gap: 0.65rem; }
+  .guide-lead h1 { font-size: clamp(1.65rem, 3.5vw, 2.7rem); letter-spacing: -0.045em; }
+  .guide-lead p { margin-top: 0.65rem; font-size: 0.98rem; color: var(--muted); text-wrap: pretty; }
+  .guide-lead .button { color: var(--accent); background: var(--surface); font-size: 0.88rem; }
+  .guide-layout {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(235px, 24%) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+    margin-top: 2.3rem;
+  }
+  .guide-layout :global(.filters) { gap: 0.7rem; margin-bottom: 1.4rem; }
+  .guide-layout :global(.tag-select) { max-width: 9rem; }
+  .guide-layout :global(.chip) { padding-inline: 0.75rem; }
+  .listing { min-width: 0; }
+  @media (max-width: 1180px) {
+    .guide-layout :global(.chip) { padding-inline: 0.46rem; }
+  }
+  @media (max-width: 940px) {
+    .guide-layout { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; margin-top: 1.25rem; }
+    .guide-lead .button { padding: 0.45rem 0.82rem; min-height: 40px; }
+  }
+  @media (max-width: 600px) {
+    .guide-layout :global(.group-row) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .guide-layout :global(.chip) { justify-content: center; font-size: 0.84rem; }
+    .guide-actions, .guide-actions nav { gap: 0.5rem; }
+    .guide-actions nav { width: 100%; justify-content: space-between; }
+    .guide-actions { margin-bottom: 1rem; }
+    .guide-actions a { font-size: 0.8rem; gap: 0.28rem; min-height: 32px; }
+    .guide-lead p { font-size: 0.9rem; }
+    .guide-layout :global(.filters) { display: block; margin-bottom: 0; }
+    .guide-layout :global(.tag-select) { margin-top: 0.7rem; margin-left: auto; }
+    .guide-layout :global(.filter-result) { min-height: 36px; margin: -36px 9.3rem 0.7rem 0; gap: 0.3rem; flex-wrap: wrap; }
+  }
+  @media (max-width: 370px) {
+    .guide-layout :global(.tag-select) { max-width: 7rem; }
+    .guide-layout :global(.filter-result) { margin-right: 7.25rem; font-size: 0.78rem; }
+  }
+  @media (max-width: 600px) and (scripting: none) {
+    .guide-layout :global(.filter-result) { margin: 0 0 0.7rem; }
+  }
 </style>

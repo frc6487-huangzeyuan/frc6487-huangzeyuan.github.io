@@ -68,7 +68,7 @@ const cover = 'cover' in data ? data.cover : undefined;
       </header>
       {toc.length > 0 && (
         <details class="mobile-toc" data-pagefind-ignore>
-          <summary>{label}</summary>
+          <summary>{label}<span data-current-section></span></summary>
           <ol>
             {toc.map((h) => (
               <li class:list={[{ sub: h.depth === 3 }]}>
@@ -84,7 +84,7 @@ const cover = 'cover' in data ? data.cover : undefined;
             width="960" height="540" fetchpriority="high" />
         </div>
       )}
-      <div class="prose"><Content /></div>
+      <div class="prose" data-guide={blog ? undefined : entry.id}><Content /></div>
       <nav class="post-nav" aria-label={blog ? '相邻文章' : '相邻章节'} data-pagefind-ignore>
         {prev ? (
           <a href={link(prev)} rel="prev">

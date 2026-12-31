@@ -43,8 +43,9 @@ test('移动导航键盘操作、返回焦点与路由', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('独立应用');
   await page.locator('#menu-toggle').click();
   await page.locator('#main-nav').getByText('关于').click();
-  await expect(page.locator('main')).toContainText('教育背景');
-  await expect(page.locator('main')).toContainText('竞赛经历');
+  await expect(page.getByRole('heading', { name: '技术兴趣' })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('待补充');
+  await expect(page.locator('.interest-link', { hasText: 'FRC Robot Dashboard' })).toHaveAttribute('href', root + 'projects/robot-dashboard/');
   await expect(page.locator('#main-nav')).toBeHidden();
 });
 
@@ -275,4 +276,52 @@ test.describe('静态阅读', () => {
     await page.locator('#main-nav').getByText('应用').click();
     await expect(page.locator('.app').first()).toBeVisible();
   });
+});
+
+test('手机直达章节、按小节续读，检查表独立保存和重置', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('naict/guide/');
+  await page.locator('#toggle-chapters').click();
+  await expect(page.locator('#chapters a:visible')).toHaveCount(10);
+  await page.locator('#chapters a').last().click();
+  await page.locator('.mobile-toc summary').click();
+  await page.locator('.mobile-toc a').filter({ hasText: /^比赛日检查表$/ }).click();
+  const first = page.locator('ul.contains-task-list').first();
+  const second = page.locator('ul.contains-task-list').nth(1);
+  await first.locator('label').first().click();
+  await second.locator('label').first().click();
+  await page.reload();
+  await expect(first.getByRole('checkbox').first()).toBeChecked();
+  await expect(second.getByRole('checkbox').first()).toBeChecked();
+  await expect(page.locator('.check-summary output').first()).toContainText('1 / 8');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: '重置本组' }).first().click();
+  await expect(first.getByRole('checkbox').first()).not.toBeChecked();
+  await expect(second.getByRole('checkbox').first()).toBeChecked();
+  await page.locator('.mobile-toc summary').click();
+  await page.locator('.mobile-toc a').filter({ hasText: '时间与算力分配' }).click();
+  await expect(page.locator('[data-current-section]')).toHaveText('时间与算力分配');
+  await page.goto('naict/guide/');
+  await expect(page.locator('#guide-resume')).toContainText('时间与算力分配');
+  await page.locator('#guide-resume').click();
+  await expect(page.locator('#时间与算力分配')).toBeInViewport();
+  await page.goBack();
+  await page.locator('#forget-reading').click();
+  await expect(page.locator('#guide-resume')).toContainText('开始阅读');
+});
+
+test('搜索优先命中小节，项目列表可直接使用应用', async ({ page }) => {
+  await page.goto('./');
+  await page.keyboard.press('Control+k');
+  await page.locator('#search-input').fill('赛场训练策略');
+  const first = page.locator('#search-results a').first();
+  await expect(first.locator('mark').first()).toContainText('赛场训练策略');
+  await first.click();
+  await expect(page.locator('#赛场训练策略')).toBeInViewport();
+  expect(decodeURIComponent(new URL(page.url()).hash)).toBe('#赛场训练策略');
+  await page.goto('projects/');
+  await page.getByRole('button', { name: '机器人', exact: true }).click();
+  await expect(page.getByText('FRC Robot Dashboard', { exact: false }).first()).toBeVisible();
+  await page.getByRole('link', { name: '直接运行 · 轨迹编辑器' }).click();
+  await expect(page).toHaveURL(root + 'apps/trajectory/');
 });

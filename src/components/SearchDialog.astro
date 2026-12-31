@@ -82,7 +82,7 @@ import { url } from '@/utils/paths';
     outline: 0;
   }
   #search-scroll {
-    max-height: 52dvh;
+    max-height: min(52dvh, calc(80dvh - 8rem));
     overflow-y: auto;
     padding: 0.7rem;
   }
@@ -110,6 +110,16 @@ import { url } from '@/utils/paths';
   #search-scroll :global(a:focus-visible) {
     background: var(--soft);
     color: var(--accent);
+  }
+  #search-results :global(a > div) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #search-results :global(small) { font-size: 0.88rem; color: var(--accent); }
+  #search-results :global(mark) {
+    color: var(--accent-strong);
+    background: var(--soft);
+    font-weight: 620;
   }
   #search-results :global(strong) {
     font-size: 0.97rem;
@@ -147,6 +157,14 @@ import { url } from '@/utils/paths';
     dialog {
       margin-top: 7vh;
     }
+    #search-results :global(a) {
+      padding: 0.65rem 0.55rem;
+      flex-direction: column-reverse;
+      gap: 0.12rem;
+      align-items: stretch;
+    }
+    #search-results :global(span) { color: var(--muted); }
+    #search-results :global(strong) { line-height: 1.5; }
     .search-hints {
       display: none;
     }

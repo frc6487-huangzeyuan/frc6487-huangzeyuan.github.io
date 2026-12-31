@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/02-install-and-connect.svg
+coverAlt: 电脑与控制板之间的连接
 title: 遥操 PC 环境部署与连接
 description: 在 Ubuntu 上装好 LeRobot，给左右主臂固定串口名，再从 PC 连到树莓派。
 order: 2
@@ -8,34 +10,45 @@ duration: 50 分钟
 updated: 2026-12-30
 ---
 
-拔插一次 USB 线，原来的 `/dev/ttyUSB0` 可能就变成了 `/dev/ttyUSB1`。左右主臂各接一次，记下对应的设备，再配固定别名。后面换 USB 口时，也要重新核对左右。
+插上两条主臂的数据线，电脑可能会列出 `ttyACM0` 和 `ttyACM1`，也可能是 `ttyUSB0` 和 `ttyUSB1`。末尾的数字表示枚举顺序，不能据此判断左右。下面用 `ttyACM` 举例，实际名称看这台电脑的输出。
 
 ## Ubuntu 基础工具与显卡驱动
 
-先更新系统并安装常用工具。课程给出的软件清单如下（以 Ubuntu 终端执行）：
+### 赛场电脑已经装过环境，先看这几行
+
+在本地台式机上打开 Ubuntu 终端。已经装好环境的机器，先做下面的检查，不必从头装一遍。
+
+```bash
+hostname
+nvidia-smi
+conda env list
+```
+
+找到 `lerobot_alohamini` 后再执行：
+
+```bash
+conda activate lerobot_alohamini
+which python
+python -c "import torch, lerobot; print(torch.__version__, torch.cuda.is_available())"
+ls -l /dev/am_arm_leader_*
+```
+
+- `nvidia-smi` 能列出 3060，Python 却打印 `False`，先对照解释器路径和当前环境装的 PyTorch。两处都正常再训练。
+- 串口别名已配置就直接核对左右，进入[设备测试与校准](/naict/guide/03-calibrate-and-test/)。缺别名时先看下面的接线和 udev 部分。
+- 连 `conda` 都找不到，先问一下赛场电脑用的是什么环境。统一管理的电脑不要在比赛前临时升级系统或更换驱动。
+
+### 从空白 Ubuntu 环境开始
+
+以下步骤留给赛前自备的开发电脑。先按电脑的 Ubuntu 版本确认显卡驱动，再安装需要的基础工具。驱动和 [PyTorch 能否调用 CUDA](https://docs.pytorch.org/docs/main/generated/torch.cuda.is_available.html) 分开检查。
 
 ```bash
 sudo apt update
-sudo apt upgrade
-sudo snap install --classic code
-sudo apt install build-essential g++ cmake openssh-server vim \
-  git git-lfs terminator net-tools vlc simplescreenrecorder \
-  p7zip-full curl nmap wget sshpass
+sudo apt install build-essential g++ cmake openssh-client git git-lfs curl wget
 ```
-
-这些工具分别覆盖编译、SSH、版本管理、压缩、抓包/网络排查和录屏。装完显卡驱动后必须重启，再用 `nvidia-smi` 检查：
-
-```bash
-sudo ubuntu-drivers autoinstall
-sudo reboot
-nvidia-smi
-```
-
-`nvidia-smi` 能输出驱动版本、CUDA 版本和显卡信息才算驱动就绪；如果命令不存在或提示找不到设备，先不要继续装 LeRobot，先解决驱动与显卡识别。
 
 ## Miniconda 与 LeRobot 环境
 
-按讲义安装 Miniconda，初始化 bash，然后克隆仓库并创建 Python 3.12 环境：
+下面按 x86-64 版 Ubuntu 举例。已有 Conda 的电脑从 `cd ~` 开始。已有课程仓库就进入原目录，别重复克隆。
 
 ```bash
 mkdir -p ~/miniconda3
@@ -45,6 +58,7 @@ rm ~/miniconda3/miniconda.sh
 ~/miniconda3/bin/conda init bash
 source ~/.bashrc
 
+cd ~
 git clone https://gitee.com/kuaweishuren/lerobot_alohamini
 cd ~/lerobot_alohamini
 conda create -y -n lerobot_alohamini python=3.12
@@ -57,27 +71,28 @@ pip install opencv-python-headless==4.12.0.88
 
 `-e ".[all]"` 表示以可编辑方式安装仓库及全部可选依赖，后续修改代码会直接生效；`pyzmq` 与 `feetech-servo-sdk` 用于 PC 与机器人端通信和舵机控制；`ffmpeg=7.1.1` 与 `opencv-python-headless` 是视频读写依赖。克隆地址来自讲义；如果课堂提供的镜像或内网仓库不同，以现场地址为准，不要自行替换成不明来源的 fork。
 
-装完后先确认命令确实来自当前 Conda 环境：执行 `which python` 与 `python --version`，路径应位于 `~/miniconda3/envs/lerobot_alohamini/` 下；再执行 `pip show lerobot` 查看安装位置（以实际仓库包名为准），并用 `python -c "import lerobot, cv2, zmq"` 检查核心依赖能否导入。若 `conda activate` 后仍提示找不到命令，先确认 shell 已执行 `conda init bash` 并重新打开终端，不要把系统 Python 或另一个虚拟环境的包混进来。安装过程若卡在下载，先检查网络与 pip 镜像；若编译依赖报错，回到上一步确认 `build-essential`、`cmake` 与 `ffmpeg` 是否装好。环境验证通过后再配置 udev 和连接树莓派，可以把软件问题和硬件连接问题分开排查。
+装好后用同一个 Python 检查安装路径和依赖。`python -m pip show lerobot` 的可编辑项目路径应指向刚才克隆的仓库。
+
+```bash
+which python
+python --version
+python -m pip show lerobot
+python -c "import lerobot, cv2, zmq"
+```
 
 ## x11 检查
 
-LeRobot 的图像显示和部分相机/可视化工具依赖 x11。先查当前会话类型：
+在本地桌面打开终端，检查图形会话类型。远程 SSH 窗口里的结果不能代表本地桌面。
 
 ```bash
-echo $XDG_SESSION_TYPE
+echo "$XDG_SESSION_TYPE"
 ```
 
-输出 `x11` 即可跳过；如果输出 `wayland`，编辑 `/etc/gdm3/custom.conf`，取消 `WaylandEnable=false` 的注释（或将其设为 `false`），保存后重启，再查一次应输出 `x11`：
-
-```bash
-sudo gedit /etc/gdm3/custom.conf
-sudo reboot
-echo $XDG_SESSION_TYPE
-```
+课程的演示环境用 X11。如果你的桌面显示 `wayland`，先实际看看预览能否打开、录制窗口能否收到方向键。两项正常就继续。若键盘监听确实有问题，再按现场电脑的配置选用可用的 Xorg 会话。
 
 ## Leader 接线、供电与 udev 端口别名
 
-Leader 臂接遥操 PC，不接树莓派。按课程说明，先用 5V 电源通过 DC 线给两个主臂供电，再把两条数据线的另一端接到 PC（教程 2.4 节使用的是 12V 电源适配器 + Type-C 数据线；以随箱电源与线材标识为准，不要混接电压）。接好后给当前用户串口权限：
+主臂的 USB 数据线接遥操 PC。不同批次的供电方式可能不同。接电前逐项核对机身、电源适配器和随箱接线图，标识对不上的请现场老师确认。串口提示权限不足时，先用 `ls -l` 查看所属组。设备属于 `dialout`、当前用户又不在组里时，才需要在有管理权限的机器上执行：
 
 ```bash
 sudo usermod -a -G dialout $USER
@@ -91,11 +106,13 @@ udevadm info --attribute-walk --name=/dev/ttyACM0 | awk -F'"' '/ATTRS{serial}/{p
 udevadm info --attribute-walk --name=/dev/ttyACM1 | awk -F'"' '/ATTRS{serial}/{print $2; exit}'
 ```
 
-确认哪个序列号对应左/右主臂后，写入规则文件 `90-mydevice.rules` 并重载：
+先核对左、右序列号，不能留空或重复。若左臂对应 `ttyACM1`，下面的两个端口就要互换。已有 `90-mydevice.rules` 时先对照原文件，保留其他设备的规则。下面只给还没有这份文件的机器新建。
 
 ```bash
 LEFT_SERIAL=$(udevadm info --attribute-walk --name=/dev/ttyACM0 | awk -F'"' '/ATTRS{serial}/{print $2; exit}') && \
 RIGHT_SERIAL=$(udevadm info --attribute-walk --name=/dev/ttyACM1 | awk -F'"' '/ATTRS{serial}/{print $2; exit}') && \
+[ -n "$LEFT_SERIAL" ] && [ -n "$RIGHT_SERIAL" ] && [ "$LEFT_SERIAL" != "$RIGHT_SERIAL" ] && \
+[ ! -e /etc/udev/rules.d/90-mydevice.rules ] && \
 sudo tee /etc/udev/rules.d/90-mydevice.rules >/dev/null <<EOF
 SUBSYSTEM=="tty", ATTRS{serial}=="${LEFT_SERIAL}", SYMLINK+="am_arm_leader_left"
 SUBSYSTEM=="tty", ATTRS{serial}=="${RIGHT_SERIAL}", SYMLINK+="am_arm_leader_right"
@@ -112,28 +129,30 @@ ls /dev/am*
 树莓派上电后连接 5 GHz Wi-Fi，查看其 IP；PC 与树莓派需在同一网络。先在 PC 上 `ping`，再尝试 SSH：
 
 ```bash
-ping -w 5 <树莓派IP>
-ssh pi5@<树莓派IP>
+read -rp "树莓派 IP: " ROBOT_IP
+ping -w 5 "${ROBOT_IP:?请填写地址}"
+ssh "pi5@$ROBOT_IP"
 ```
 
-`ping` 有回包只说明网络层可达，不等于 SSH 账号可用；SSH 成功进入提示符才说明能远程启动 host。树莓派端默认已部署环境，通常无需重装。相机共有 5 路，对应设备节点为 `/dev/am_camera_forward`、`chest`、`backward`、`wrist_left`、`wrist_right`；默认可能是关闭状态，需要按任务在 `config_alohamini.py` 中开启。PC 与树莓派两端的相机配置必须保持一致，后续测试时再逐路核对画面。
+`ping` 有回复时再试 SSH。登录后先用 `hostname` 确认目标，避免在 PC 和树莓派上开错程序。树莓派端一般已经配好环境。
 
 ## 连不上树莓派时查什么
 
-部署阶段最常见的误区，是把“命令执行过”当成“环境已就绪”。例如 `conda activate` 成功，但当前终端仍指向系统 Python；此时 `python examples/debug/motors.py` 可能报找不到 `lerobot`，而实际原因是解释器路径不对。每次新开终端都先执行 `which python` 和 `conda env list`，确认星号在 `lerobot_alohamini` 环境上，再进入仓库运行脚本。若 `nvidia-smi` 正常但训练仍提示没有可用 CUDA，检查安装的 PyTorch 是否为 CUDA 版本，并确认驱动是在重启后加载的。
+| 卡在哪一步 | 先做什么 |
+| --- | --- |
+| 脚本提示找不到 `lerobot` | 比较 `which python` 和 `python -m pip show lerobot`，看是不是同一个环境 |
+| 左右腕画面反了 | 先确认观察的是哪只手臂，再对照腕部相机名和设备节点，不要直接调换动作列 |
+| SSH 超时 | 核对当前网络、地址和树莓派的 SSH 服务 |
+| SSH 能连接，但 host 启动失败 | 在树莓派上查环境和 `ls /dev/am_*`，对照日志找缺失的设备 |
 
-udev 别名不稳定时，不要直接用 `/dev/ttyACM0` 或 `/dev/ttyACM1` 代替 `/dev/am_arm_leader_left/right`：这两个编号会随插拔顺序变化，今天左臂是 0，明天可能变成 1，后续采集会把左右动作写反。正确做法是核对序列号与物理左右臂的对应关系，把规则写入 `/etc/udev/rules.d/90-mydevice.rules` 后执行 `udevadm control --reload-rules` 和 `udevadm trigger`，再用 `ls -l /dev/am*` 查看软链接指向。若规则文件修改后不生效，检查文件名是否以 `.rules` 结尾、语法是否有换行遗漏，并重新插拔设备。
-
-能 ping 通但 SSH 超时，先核对树莓派地址和 SSH 服务。能登录但 host 启动失败，就在树莓派上运行 `conda activate lerobot_alohamini` 和 `ls /dev/am_*`，对照报错查缺失的端口、相机或校准文件。
-
-相机配置也要在部署阶段留痕：把实际启用的相机名称、设备节点、分辨率和帧率写入队伍记录，PC 与树莓派两端对照。默认关闭的相机不会因为接上线就自动参与采集；改完 `config_alohamini.py` 后要重启对应 host 或遥操作程序，并按当前仓库支持的相机检查命令（教程 3.1.2 节使用 `lerobot-find-cameras`）或画面预览逐路确认。不要把“配置文件里写了”当成“画面已经正确”，左右腕互换、镜头遮挡和掉帧都只能在真实画面中看出来。
+启用相机后重启相应的 host 或遥操作程序，逐路检查前视、胸前、后视和左右腕。把任务实际用到的相机名、分辨率、帧率记下来，后面看数据和训练都要用。
 
 ## 开机检查清单
 
 - [ ] `nvidia-smi` 能显示显卡与驱动。
 - [ ] `conda activate lerobot_alohamini` 成功，`python --version` 为 3.12。
 - [ ] `cd ~/lerobot_alohamini` 后 `pip show lerobot` 可见可编辑安装。
-- [ ] `echo $XDG_SESSION_TYPE` 为 `x11`。
+- [ ] 预览能打开，录制时方向键能被程序接收。
 - [ ] `ls /dev/am*` 看到 `am_arm_leader_left`、`am_arm_leader_right`。
-- [ ] `ping` 与 `ssh pi5@<树莓派IP>` 均成功。
+- [ ] SSH 能登录目标树莓派，已核对 `hostname`。
 - [ ] 相机数量、名称和左右位置与任务一致。

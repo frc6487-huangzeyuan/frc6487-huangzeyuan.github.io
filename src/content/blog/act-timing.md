@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/act-timing.svg
+coverAlt: 多个动作块在同一时刻的预测
 title: "ACT 读到算法 2，夹爪为什么晚了一拍？"
 description: "把三次预测按目标时刻排成一张表，算一次时间集成，再对照 AM-ACT 的分类头、夹爪处理和 RTC 的延迟补偿。"
 date: 2026-12-28
@@ -19,21 +21,24 @@ tags: ["NAiCT", "ACT", "AM-ACT", "RTC", "模仿学习"]
 
 ACT 把未来一段动作作为一个训练目标。示范时有的操作者接近杯子很快，有的会停顿再夹紧。训练阶段，条件变分自编码器用隐变量 $z$ 表示示范的差异。ACT 用 L1 误差约束预测动作，用 KL 项约束隐变量分布。部署时看不到未来示范，论文算法 2 采用 $z=0$。
 
-[原论文第 VI-A 节、图 8](https://arxiv.org/pdf/2304.13705#page=9) 把两个因素拆开了。
+[原论文第 VI-A 节、图 8](https://arxiv.org/pdf/2304.13705v1#page=10) 把两个因素拆开了。
 
 - **先改预测长度。** 关闭时间集成，对每种块长分别训练。两个仿真任务各配上脚本示范和人工示范，共四种设置。作者报告的平均成功率在 $K=1$ 时为 1%，在 $K=100$ 时为 44%。继续加到 200 或 400 步时，表现略降。
 - **再比较是否集成。** 开关两组分别调参，比较各自的最好结果。ACT 在这组实验中受益，另一种方法 VINN 却退步了。
 
 <figure class="paper-chart">
-<strong>预测多远会影响成功率吗？</strong>
-<div class="bar-row"><span>预测 1 步</span><meter min="0" max="100" value="1" aria-label="预测 1 步百分比"></meter><b>1%</b></div>
-<div class="bar-row"><span>预测 100 步</span><meter min="0" max="100" value="44" aria-label="预测 100 步百分比"></meter><b>44%</b></div>
-<figcaption>据 <a href="https://arxiv.org/pdf/2304.13705#page=9">ACT 图 8 及正文</a> 选取两组数据重绘。关闭时间集成，取四种仿真设置的平均成功率。两组分别训练，不能据此推断中间各点。</figcaption>
+<a href="/images/papers/act-results.png"><img src="/images/papers/act-results.png" width="1624" height="416" loading="lazy" alt="ACT 图 8，本文看左边两幅，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2304.13705v1#page=10">ACT · Zhao 等，原文图 8</a>　本文看左边两幅。图 (a) 改变动作块长度，图 (b) 比较是否启用时间集成。图 (c) 和 (d) 分别讨论 CVAE 和控制频率。</figcaption>
 </figure>
 
 这解释了为什么不能把“100 步”当成比赛的固定答案。把训练时预测的长度从 1 改到 100，需要重新训练。把已有模型的执行段从 10 步缩到 4 步，改变的是推理时重新取观测的节奏。两者回答的问题不同。
 
 ## 把算法 2 写成一张表
+
+<figure class="paper-chart">
+<a href="/images/papers/act-chunks.png"><img src="/images/papers/act-chunks.png" width="552" height="428" loading="lazy" alt="ACT 图 5，每行是一轮预测，同一列才是给同一时刻的动作建议，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2304.13705v1#page=4">ACT · Zhao 等，原文图 5</a>　每行是一轮预测，同一列才是给同一时刻的动作建议。沿列往下读，就能看出哪些值要一起加权。</figcaption>
+</figure>
 
 下面是手算例子。每行是一轮预测，每列代表希望执行动作的时刻。数字是夹爪开度，单位为毫米。
 
@@ -84,9 +89,19 @@ $m=0$ 时三者等权，结果是 $(30+24+6)/3=20$ mm。取 $m=\ln 2$，相对�
 
 如果策略以 20 Hz 取动作，计算下一块耗时 180 ms，计算结束时已经跨过了 $\lceil180/50\rceil=4$ 个周期。就算有了很好的融合公式，也无法让迟到的预测回到过去。
 
+<figure class="paper-chart">
+<a href="/images/papers/rtc.png"><img src="/images/papers/rtc.png" width="1204" height="475" loading="lazy" alt="RTC 图 3，左边深色部分是推理期间已经来不及改的动作，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2506.07339v2#page=4">RTC · Black 等，原文图 3</a>　左边深色部分是推理期间已经来不及改的动作。往右看，旧动作对新预测的约束逐渐减弱。</figcaption>
+</figure>
+
 [Black 等人的 RTC 论文](https://arxiv.org/abs/2506.07339) 把新旧动作块的交接看作序列补全。机器人继续执行旧块，后台根据推理延迟估计哪些动作已经来不及更改。这一段给新块强约束，后面仍可调整的重叠部分逐渐减弱约束，使新观测有机会改变后续计划。
 
 [图 6](https://arxiv.org/pdf/2506.07339#page=8)同时比较了任务进度和真实经过的时间。作者用每回合完成比例除以耗时，再对回合求平均。在额外注入 100 ms、200 ms 延迟的两组实验中，RTC 的平均吞吐量优势达到统计显著。这里量的是单位时间完成的任务进度，不能把它读成所有策略在任何机器人上都能提升相同的成功率。
+
+<figure class="paper-chart">
+<a href="/images/papers/rtc-results.png"><img src="/images/papers/rtc-results.png" width="1257" height="677" loading="lazy" alt="RTC 图 6，上排分任务看进度，下排左图看实际耗时，右图比较额外推理延迟对吞吐量的影响，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2506.07339v2#page=8">RTC · Black 等，原文图 6</a>　上排分任务看进度，下排左图看实际耗时，右图比较额外推理延迟对吞吐量的影响。</figcaption>
+</figure>
 
 在专栏所用的 AlohaMini 版本中，π₀ 和 π₀.₅ 能接收旧块余量与推理延迟。ACT、AM-ACT 和 Diffusion Policy 的现有接口没有接入这条 RTC 路径。论文讨论的适用范围比具体软件版本更广。
 

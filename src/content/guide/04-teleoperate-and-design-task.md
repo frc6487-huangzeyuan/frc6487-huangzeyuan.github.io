@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/04-teleoperate-and-design-task.svg
+coverAlt: 主臂与从臂同步夹取
 title: 遥操作与任务设计
 description: 选一侧机械臂，录下对准、合爪和提起的过程，回看方块有没有滑动。
 order: 4
@@ -23,12 +25,11 @@ Leader 与 Follower 采用相同关节布局。系统持续读取 Leader 各关�
 
 ## 用双臂设备练右臂夹取
 
-这里用的是 AlohaMini 的双臂接口。两侧仍按设备要求接好、校准。试录时看一下左臂有没有跟着动，尤其要注意它会不会挡住右腕镜头。
+这里用的是 AlohaMini 的双臂接口。两侧照常接好、校准。先不摆方块，按设备要求把左主臂和左从臂停在不干涉右侧的位置。保持左主臂不动，观察左从臂有没有漂移。右臂经过时再看一眼左侧是否挡镜头。
 
 先在树莓派端启动 host（保持终端运行）：
 
 ```bash
-ssh pi5@<树莓派IP>
 conda activate lerobot_alohamini
 cd ~/lerobot_alohamini
 python -m lerobot.robots.alohamini.alohamini_host \
@@ -42,9 +43,11 @@ python -m lerobot.robots.alohamini.alohamini_host \
 ```bash
 conda activate lerobot_alohamini
 cd ~/lerobot_alohamini
+read -rp "树莓派 IP: " ROBOT_IP
+read -rp "校准时的主臂 ID: " LEADER_ID
 python examples/alohamini/teleoperate_bi.py \
-  --remote_ip <树莓派IP> \
-  --leader_id <队伍>_leader_bi \
+  --remote_ip "${ROBOT_IP:?请填写树莓派地址}" \
+  --leader_id "${LEADER_ID:?请填写主臂ID}" \
   --arm_profile am-leader-6dof \
   --robot_model alohamini2pro
 ```
@@ -65,7 +68,7 @@ python examples/alohamini/teleoperate_bi.py \
 
 ## 单臂带相机的通用示例
 
-教程 4.1.2.2 节给出了单臂 `lerobot-teleoperate` 带相机的通用示例，适合理解相机参数写法：
+如果手里是 AlohaMini，直接看下一节的夹取判断。下面保留一段单臂设备的对照命令，方便看相机参数怎么写，不能拿它替换上面的双臂连接方式。
 
 ```bash
 lerobot-teleoperate \
@@ -93,10 +96,8 @@ lerobot-teleoperate \
 
 练夹取时，录到方块被稳稳提起就可以结束。需要放进盒子时，再用同一条臂完成搬运和松爪。只有题目确实需要双臂配合，才另外录交接，和单臂数据分开存。
 
-## 自检清单
+## 什么时候可以开始录？
 
-- [ ] 能解释 Leader 如何映射到 Follower，以及网络、型号、校准各自影响什么。
-- [ ] 能在树莓派启动 host，在 PC 启动 `teleoperate_bi.py`，并知道 `--fps`、`--remote_ip`、`--leader_id`、`--arm_profile` 的含义。
-- [ ] 知道 `--no_leader` 与 `--no_robot` 分别用在什么测试。
-- [ ] 已从前视确认方块离桌，从腕部确认两指夹住方块。
-- [ ] 同批示范使用同一侧，空闲臂没有碰到方块或遮住镜头。
+- [ ] 前视能看到方块从桌面抬起，腕部能看清两指闭合的瞬间。看不清就先调机位。
+- [ ] 连续做两次，都是同一只手夹取，空闲臂没挡住镜头，也没碰到方块。
+- [ ] 换人复位后，方块仍落在约定的起点范围内。

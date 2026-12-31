@@ -1,0 +1,147 @@
+---
+import { guideLink, type GuideEntry } from '@/utils/guide';
+import BookMarked from '@lucide/astro/icons/book-bookmark';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import X from '@lucide/astro/icons/x';
+interface Props { entries: GuideEntry[] }
+const { entries } = Astro.props;
+const first = entries[0];
+---
+
+{first && (
+  <aside class="chapter-index" data-pagefind-ignore>
+    <div class="continue">
+      <a id="guide-resume" href={guideLink(first)}>
+        <span><BookMarked size={16} /><b>开始阅读</b><ArrowRight size={16} /></span>
+        <strong>{first.data.title}</strong>
+      </a>
+      <button type="button" hidden id="forget-reading" aria-label="清除上次阅读位置" title="清除上次阅读位置"><X size={16} /></button>
+    </div>
+    <nav aria-label="章节直达">
+      <button type="button" aria-expanded="false" aria-controls="chapters" id="toggle-chapters">
+        全部 {entries.length} 章 <ChevronDown size={16} />
+      </button>
+      <h2>全部章节</h2>
+      <ol id="chapters">
+        {entries.map((entry) => (
+          <li><a href={guideLink(entry)} data-id={entry.id}>
+            <span>{String(entry.data.order).padStart(2, '0')}</span>
+            <span>{entry.data.title}</span>
+          </a></li>
+        ))}
+      </ol>
+    </nav>
+  </aside>
+)}
+<style>
+  .chapter-index {
+    position: sticky;
+    top: calc(var(--header-height) + 1.2rem);
+    max-height: calc(100svh - var(--header-height) - 2.4rem);
+    scrollbar-width: thin;
+    overflow: auto;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .continue {
+    background: var(--wash, var(--soft));
+    position: relative;
+  }
+  .continue a { display: block; padding: 1rem 1.15rem; }
+  .continue span, #toggle-chapters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--accent);
+    font-size: 0.86rem;
+  }
+  .continue b { font-weight: 580; }
+  .continue strong {
+    display: block;
+    font-size: 0.96rem;
+    font-weight: 590;
+    margin-top: 0.28rem;
+    overflow-wrap: anywhere;
+  }
+  .continue a:hover strong { color: var(--accent); }
+  #forget-reading {
+    position: absolute;
+    right: 0.32rem;
+    top: 0.38rem;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    border-radius: 8px;
+  }
+  #forget-reading:hover { background: var(--surface); }
+  nav { padding: 0.8rem 0.62rem; }
+  h2 {
+    font-size: 0.83rem;
+    color: var(--muted);
+    padding: 0.28rem 0.55rem 0.56rem;
+  }
+  li a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 0.76rem;
+    padding: 0.58rem 0.55rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--secondary);
+    border-radius: 7px;
+    overflow-wrap: anywhere;
+  }
+  li a span:first-child { font: 500 0.76rem var(--font-mono); color: var(--accent); }
+  li a:hover, li a[data-last] { color: var(--accent); background: var(--soft); }
+  #toggle-chapters { display: none; }
+  @media (max-width: 940px) {
+    .chapter-index { position: static; max-height: none; overflow: visible; }
+    .continue { border-radius: 13px 13px 0 0; }
+    .continue a { padding: 0.74rem 1rem; }
+    .continue strong { margin-top: 0.12rem; }
+    .continue span { padding-right: 1.5rem; }
+    nav { padding: 0 0.94rem; }
+    ol { padding-bottom: 0.65rem; }
+    li a { min-height: 44px; }
+    @media (scripting: enabled) {
+      h2, #toggle-chapters[aria-expanded="false"] ~ ol { display: none; }
+      #toggle-chapters { display: flex; width: 100%; min-height: 44px; justify-content: space-between; }
+      #toggle-chapters[aria-expanded="true"] :global(svg) { transform: rotate(180deg); }
+    }
+  }
+</style>
+<script>
+  import { lastReading, forgetReading } from '@/scripts/guide-progress';
+  const resume = document.querySelector<HTMLAnchorElement>('#guide-resume');
+  if (resume) {
+    const clear = document.querySelector<HTMLButtonElement>('#forget-reading')!;
+    const toggle = document.querySelector<HTMLButtonElement>('#toggle-chapters')!;
+    const chapters = [...document.querySelectorAll<HTMLAnchorElement>('#chapters a')];
+    function refresh() {
+      const record = lastReading();
+      const chapter = chapters.find(a => a.dataset.id === record?.id);
+      for (const a of chapters) a.toggleAttribute('data-last', a === chapter);
+      const target = new URL((chapter ?? chapters[0]!).href);
+      if (chapter && record?.anchor) target.hash = record.anchor;
+      resume!.href = target.href;
+      resume!.querySelector('b')!.textContent = chapter ? '继续阅读 · 第 ' + chapter.firstElementChild!.textContent + ' 章' : '开始阅读';
+      resume!.querySelector('strong')!.textContent = chapter && record?.section
+        ? record.section : (chapter ?? chapters[0]!).lastElementChild!.textContent;
+      clear.hidden = !chapter;
+    }
+    toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    clear.onclick = () => {
+      forgetReading();
+      refresh();
+      resume.focus();
+    };
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', refresh);
+    refresh();
+  }
+</script>

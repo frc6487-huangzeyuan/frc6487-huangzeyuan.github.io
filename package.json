@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "start": "astro dev",
     "check": "astro check",
-    "build": "astro build && node scripts/index-search.mjs",
+    "build": "astro build && node scripts/index-search.mjs && node scripts/export-guide.mjs",
     "preview": "astro preview",
     "verify": "node scripts/verify.mjs",
     "test": "playwright test",

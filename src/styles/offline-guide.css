@@ -1,0 +1,53 @@
+/* 随单文件带走，不依赖外部字体、脚本或网络。 */
+* { box-sizing: border-box; }
+html { scroll-padding-top: 5rem; }
+body {
+  margin: auto;
+  padding: 0 5vw 4rem;
+  max-width: 68rem;
+  color: #1b2c4c;
+  font: 1rem/1.85 system-ui, "Microsoft YaHei", sans-serif;
+  overflow-wrap: anywhere;
+}
+header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 0;
+  background: white;
+  border-bottom: 1px solid #d5dff1;
+  font-size: 0.85rem;
+}
+a { color: #284cb6; text-underline-offset: 0.2em; }
+a[href^="http"]::after { content: ' ↗'; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+nav a { background: #eff4ff; padding: 0.45rem 0.8rem; text-decoration: none; border-radius: 6px; }
+nav a:hover { text-decoration: underline; }
+main > nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+nav a > span:first-child, article > h2:first-child > span:first-child { margin-right: 0.7rem; color: #284cb6; }
+article { border-top: 2px solid #284cb6; margin-top: 3rem; }
+h1, h2, h3 { line-height: 1.4; margin-top: 2rem; }
+article > h2:first-child { font-size: 1.8rem; }
+h2 { font-size: 1.35rem; }
+pre, code { font-family: Consolas, monospace; font-size: 0.94em; }
+pre { border: 1px solid #d5dff1; border-radius: 8px; line-height: 1.55; padding: 1rem; overflow: auto; }
+:not(pre) > code { background: #eff4ff; padding: 0.18rem; }
+table { display: block; width: max-content; max-width: 100%; border-collapse: collapse; overflow: auto; }
+th, td { border: 1px solid #c7d3eb; text-align: left; padding: 0.5rem; }
+th { background: #eff4ff; }
+li + li { margin-top: 0.42rem; }
+.contains-task-list { list-style: none; padding-left: 0; }
+input { width: 1.15rem; height: 1.15rem; vertical-align: middle; accent-color: #00776a; }
+li:has(input:checked) { color: #00665c; }
+@media print {
+  body { padding: 0; font-size: 10pt; }
+  header, article nav, article > a:last-child { display: none; }
+  article { break-before: page; }
+  table { display: table; width: 100%; table-layout: fixed; }
+  pre { white-space: pre-wrap; }
+  tr, li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+}
+th:first-child { min-width: 4.7em; }

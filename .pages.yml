@@ -91,6 +91,8 @@ content:
         required: true
       - { name: part, label: 章节分组, type: string, required: true }
       - { name: duration, label: 阅读时长, type: string }
+      - { name: cover, component: cover }
+      - { name: coverAlt, component: coverAlt }
       - { name: updated, component: updated }
       - { name: tags, component: tags }
       - { name: draft, component: draft }

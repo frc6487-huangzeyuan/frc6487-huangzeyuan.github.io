@@ -1,14 +1,21 @@
+import { rememberSection, setupChecklists } from './guide-progress';
+
 const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
 const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
 const progress = document.querySelector<HTMLElement>('.reading-progress')!;
 const prose = document.querySelector<HTMLElement>('.article-grid .prose')!;
 const header = document.querySelector<HTMLElement>('.site-header')!;
-let active = -1;
+const chapter = prose.dataset.guide;
+const mobileToc = document.querySelector<HTMLDetailsElement>('.mobile-toc');
+const mobileLinks = [...document.querySelectorAll<HTMLAnchorElement>('.mobile-toc a')];
+const section = mobileToc?.querySelector<HTMLElement>('[data-current-section]');
+if (chapter) setupChecklists(prose, chapter);
+let active = -2;
 let framePending = false;
 
 function highlight() {
   framePending = false;
-  const headerHeight = header.offsetHeight;
+  const headerHeight = header.offsetHeight + (mobileToc?.offsetHeight || 0);
   const bounds = prose.getBoundingClientRect();
   const distance = Math.max(1, bounds.height - window.innerHeight + headerHeight);
   const ratio = Math.max(0, Math.min(1, (headerHeight - bounds.top) / distance));
@@ -18,7 +25,11 @@ function highlight() {
   );
   if (active === current) return;
   links[active]?.removeAttribute('aria-current');
+  mobileLinks[active]?.removeAttribute('aria-current');
   active = current;
+  if (chapter && !document.hidden) rememberSection(chapter, headings[current]);
+  if (section) section.textContent = links[current]?.textContent || '';
+  mobileLinks[current]?.setAttribute('aria-current', 'location');
   const link = links[current];
   if (!link) return;
   link.setAttribute('aria-current', 'location');
@@ -38,10 +49,24 @@ window.addEventListener('resize', track);
 new ResizeObserver(track).observe(prose);
 track();
 
-const mobileToc = document.querySelector<HTMLDetailsElement>('.mobile-toc');
-mobileToc?.addEventListener('click', (event) => {
-  if (event.target instanceof HTMLAnchorElement) mobileToc.open = false;
-});
+if (mobileToc) {
+  document.addEventListener('click', (event) => {
+    if (!mobileToc.open || !(event.target instanceof Element)) return;
+    if (!mobileToc.contains(event.target) || event.target.closest('a')) mobileToc.open = false;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && mobileToc.open) {
+      mobileToc.open = false;
+      mobileToc.querySelector('summary')?.focus();
+    }
+  });
+  mobileToc.addEventListener('toggle', () => {
+    if (mobileToc.open && mobileLinks[active]) {
+      const list = mobileToc.querySelector('ol')!;
+      list.scrollTop = mobileLinks[active]!.offsetTop - list.clientHeight / 3;
+    }
+  });
+}
 
 for (const table of prose.querySelectorAll('table')) table.tabIndex = 0;
 

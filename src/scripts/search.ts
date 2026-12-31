@@ -6,11 +6,19 @@ interface Entry {
   url: string;
   type: string;
   content?: string;
+  section?: string;
+  excerpt?: string;
 }
 interface Indexed {
   url: string;
   meta: Partial<Entry>;
   excerpt: string;
+  sub_results?: {
+    title: string;
+    url: string;
+    excerpt: string;
+    anchor?: { element: string };
+  }[];
 }
 interface Pagefind {
   options: (options: { baseUrl: string; excerptLength: number }) => Promise<void>;
@@ -54,12 +62,26 @@ async function search(term: string): Promise<Entry[]> {
     const response = await pagefind.search(term);
     if (!response.results.length) return simpleSearch(term);
     const matches = await Promise.all(response.results.map((entry) => entry.data()));
-    return matches.map(({ meta, url: path, excerpt }) => ({
-      url: path,
-      title: meta.title || path,
-      description: meta.description || excerpt.replace(/<\/?mark>/g, ''),
-      type: meta.type || '页面',
-    }));
+    const query = term.toLowerCase();
+    return matches.map(({ meta, url: path, excerpt, sub_results }) => {
+      // 保留文档入口。命中小节标题或正文时，直接定位到对应标题。
+      const title = meta.title || path;
+      const sections = sub_results?.filter(s => s.anchor && /^h[23]$/.test(s.anchor.element)) || [];
+      const exact = sections.find(s => s.title.toLowerCase() === query);
+      // 指南的导语和标签常常也含有关键字，优先找讲解它的小节。
+      const passage = path.includes('/naict/guide/') ?
+        sections.find(s => s.excerpt.replace(/<\/?mark>/g, '').toLowerCase().includes(query)) : undefined;
+      const section = title.toLowerCase().includes(query) ? undefined :
+        exact || passage || (sub_results?.[0]?.anchor ? sections[0] : undefined);
+      return {
+        url: section?.url || path,
+        title,
+        section: section?.title,
+        description: meta.description || '',
+        excerpt: section?.excerpt || excerpt,
+        type: meta.type || '页面',
+      };
+    });
   } catch {
     engine = undefined;
     return simpleSearch(term);
@@ -74,7 +96,23 @@ function resultLink(entry: Entry) {
   const type = document.createElement('span');
   link.href = entry.url;
   title.textContent = entry.title;
-  desc.textContent = entry.description;
+  if (entry.section) {
+    const section = document.createElement('small');
+    section.textContent = ' › ' + entry.section;
+    title.append(section);
+  }
+  // 只重建 Pagefind 的匹配标记，文档中的 HTML 始终按文本展示。
+  if (entry.excerpt?.includes('<mark>')) {
+    const parts = entry.excerpt.replaceAll('</mark><mark>', '').split(/<\/?mark>/);
+    parts.forEach((part, index) => {
+      if (index % 2 === 0) desc.append(part);
+      else {
+        const mark = document.createElement('mark');
+        mark.textContent = part;
+        desc.append(mark);
+      }
+    });
+  } else desc.textContent = entry.description;
   type.textContent = entry.type;
   details.append(title, desc);
   link.append(details, type);
@@ -87,6 +125,7 @@ function update() {
   clearTimeout(timer);
   quickLinks.hidden = Boolean(term);
   results.replaceChildren();
+  document.getElementById('search-scroll')!.scrollTop = 0;
   status.textContent = term ? '正在搜索…' : '快速访问';
   if (!term) return;
   timer = window.setTimeout(async () => {
@@ -96,7 +135,15 @@ function update() {
       status.textContent = hits.length ? `找到 ${hits.length} 条结果` : '没有找到结果，试试其他关键词。';
       // 按完整名称查找时，优先进入对应作品，不让列表页排在前面。
       const name = term.toLowerCase();
-      hits.sort((a, b) => Number(b.title.toLowerCase() === name) - Number(a.title.toLowerCase() === name));
+      const rank = (entry: Entry) => {
+        const title = entry.title.toLowerCase();
+        const section = entry.section?.toLowerCase();
+        if (title === name) return 4;
+        if (section === name) return 3;
+        if (title.startsWith(name)) return 2;
+        return title.includes(name) || section?.includes(name) ? 1 : 0;
+      };
+      hits.sort((a, b) => rank(b) - rank(a));
       results.replaceChildren(...hits.map(resultLink));
     } catch {
       if (version !== request) return;

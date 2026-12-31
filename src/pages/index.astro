@@ -60,7 +60,7 @@ const shortcuts = [
         <PostList posts={posts.slice(0, 3)} />
       </section>
       <section class="experiments">
-        <SectionHeading title="在线实验" label="Labs" more="全部应用" path="/apps/" />
+        <SectionHeading title="独立应用" label="Apps" more="全部应用" path="/apps/" />
         <div class="experiments-list">
           {apps.slice(0, 3).map((app) => (
             <a href={url(app.path)}>

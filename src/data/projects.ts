@@ -5,6 +5,7 @@ export interface Project {
   name: string;
   title: string;
   category: string;
+  alsoIn?: string[];
   summary: string;
   description: string[];
   tech: string[];
@@ -36,8 +37,9 @@ export const projects: Project[] = [
   {
     slug: 'trajectory',
     name: 'Trajectory',
-    title: '轨迹规划可视化',
+    title: '轨迹编辑器',
     category: '自主系统',
+    alsoIn: ['机器人'],
     status: '可体验',
     summary: '拖动控制点绘制曲线，匀速回放并导出轨迹。',
     tech: ['Canvas', 'JavaScript', 'Catmull–Rom'],
@@ -51,7 +53,7 @@ export const projects: Project[] = [
   {
     slug: 'pathfinding',
     name: 'Pathfinder',
-    title: '网格路径搜索',
+    title: '网格寻路实验',
     category: '人工智能',
     status: '可体验',
     summary: '在同一张地图上对比 A* 和 Dijkstra 的搜索过程。',
@@ -86,6 +88,7 @@ export const projects: Project[] = [
     name: 'FRC Robot Dashboard',
     title: '机器人调试仪表盘',
     category: '软件开发',
+    alsoIn: ['机器人'],
     featured: true,
     status: '项目展示',
     summary: '通过 NetworkTables 4 实时查看 FRC 机器人的传感器、供电、机构状态与趋势，并扫描 Java 源码建立 Topic 绑定。',

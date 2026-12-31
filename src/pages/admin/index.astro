@@ -255,8 +255,8 @@ const createToken = 'https://github.com/settings/personal-access-tokens/new?' + 
           <datalist id="parts">{Array.from(new Set(guide.map(p => p.data.part))).map(name => <option value={name} />)}</datalist>
           <label data-for="guide">章节序号<input name="order" type="number" min="1" required /></label>
           <label class="wide">标签<input name="tags" placeholder="用逗号分隔" /></label>
-          <label data-for="blog">封面路径<input name="cover" placeholder="/images/…" /></label>
-          <label data-for="blog">封面说明<input name="coverAlt" /></label>
+          <label>封面路径<input name="cover" placeholder="/images/…" /></label>
+          <label>封面说明<input name="coverAlt" /></label>
           <label data-for="guide">阅读时长<input name="duration" placeholder="30 分钟" /></label>
           <label>更新日期<input name="updated" type="date" /></label>
           <label class="draft-option"><input type="checkbox" name="draft" />推送后在网站隐藏</label>

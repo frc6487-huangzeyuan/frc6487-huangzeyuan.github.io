@@ -1,4 +1,6 @@
 ---
+cover: /images/covers/07-train-models.svg
+coverAlt: 训练曲线和计算芯片
 title: 训练模型
 description: 两台单卡 L40S 和两台本地电脑怎么分工？从单臂夹取示范到 ACT 训练、补录和试夹。
 order: 7
@@ -47,25 +49,32 @@ nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv
 
 ## 方法 1：核对 ACT 的模型类型
 
-讲义把这段命令标成了原生 ACT，但里面写的是 `am_act`。下面按原生 ACT 改成了 `--policy.type=act`。
+拿第六章整理好的 `team_demo/pickup_v1_clean` 试一次。下面只跑 100 步，每 10 步打印一次日志，最后保存一个检查点。这个模型只用来检查数据能不能读、参数能不能更新、文件能不能保存。**别拿这 100 步的结果直接上机。**
+
+本地 2 切换到仓库根目录后，先看 `meta/info.json`。录制时如果改过缓存位置，把 `DATA` 换成数据集的实际目录。
 
 ```bash
 conda activate lerobot_alohamini
 cd ~/lerobot_alohamini
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-python -m lerobot.scripts.lerobot_train \
-  --dataset.repo_id=<队伍>/<数据集名> \
-  --dataset.root=/home/<用户>/.cache/huggingface/lerobot/<队伍>/<数据集名> \
+DATA="${HF_LEROBOT_HOME:-$HOME/.cache/huggingface/lerobot}/team_demo/pickup_v1_clean"
+ls "$DATA/meta/info.json" && python -m lerobot.scripts.lerobot_train \
+  --dataset.repo_id=team_demo/pickup_v1_clean \
+  --dataset.root="$DATA" \
   --policy.type=act \
   --policy.device=cuda \
-  --output_dir=outputs/<运行名> \
-  --steps=100000 \
-  --batch_size=2 \
+  --output_dir=outputs/right_act_check \
+  --steps=100 \
+  --log_freq=10 \
+  --save_freq=100 \
+  --batch_size=1 \
   --wandb.enable=false \
   --policy.push_to_hub=false
 ```
 
-训练结束后打开检查点配置，核对 `type` 字段和动作维度。
+跑完在 `outputs/right_act_check/checkpoints/` 里找 `pretrained_model/config.json`。打开文件看 `type` 是不是 `act`，动作维度能不能和 `meta/info.json` 对上。
+
+正式训练另开一个目录，比如 `outputs/right_act_v1_a`，按前面计时的结果调整 `--steps` 和 `--save_freq`。在两台 L40S 上跑，直接看[第八章的云端命令](/naict/guide/08-cloud-training/)。
 
 `export LD_LIBRARY_PATH=...` 把当前 Conda 环境的 `lib` 放到动态库搜索路径前面，避免训练时加载到系统旧版本库；每次新终端都要执行。关键参数解释：
 
@@ -73,13 +82,13 @@ python -m lerobot.scripts.lerobot_train \
 | --- | --- | --- |
 | `--dataset.repo_id` | 数据集名称或本地标识，必填 | 与 `meta/info.json` 所在数据集对应 |
 | `--dataset.root` | 数据集绝对路径 | 必须指向含 `meta/info.json` 的目录，不能指向上级目录 |
-| `--policy.type` | 策略模型类型，如 `act`、`am_act`、`diffusion`、`pi0` | 以实际代码支持为准，注意方法 1 的标题/命令不一致 |
+| `--policy.type` | 策略模型类型，如 `act`、`am_act`、`diffusion`、`pi0` | 普通 ACT 用 `act`，想试另一种结构再选 `am_act` |
 | `--policy.device` | 训练设备，`cuda` 或 `cpu` | NVIDIA GPU 推荐 `cuda` |
 | `--output_dir` | 日志、权重、检查点输出目录 | 不同实验必须用不同目录，避免覆盖 |
 | `--steps` | 训练总步数 | `100000` 即 10 万步 |
-| `--batch_size` | 每次参数更新送入 GPU 的样本数 | 受显存限制；讲义正文有时写作 `--batchsize`，以 `lerobot-train --help` 为准 |
+| `--batch_size` | 每次参数更新送入 GPU 的样本数 | 先用 1 试跑，再看显存余量 |
 | `--wandb.enable` | 是否启用 W&B 实验记录 | 填 `false` 表示不上传日志 |
-| `--policy.push_to_hub` | 训练后是否自动上传模型到 Hugging Face Hub | 默认 `false`，课堂保持 `false` |
+| `--policy.push_to_hub` | 训练后是否自动上传模型到 Hugging Face Hub | 本例显式关闭，别依赖默认值 |
 | `--job_name` | 任务名，用于区分实验 | 可选，但与 `output_dir` 一起保持唯一 |
 | `--save_freq` | 检查点保存间隔 | 方法 2 示例为 `10000` |
 
@@ -91,29 +100,29 @@ lerobot-train --help
 
 ## 方法 2：用纯视觉数据训练 am_act
 
-下面沿用第 6 章生成的纯视觉数据集。
+这段只给做对比实验的同学。先完成第六章的纯视觉导出。若只有一台空闲开发机，优先把上面的普通 ACT 跑完。以下配置先保留连续动作。
 
 ```bash
 conda activate lerobot_alohamini
 cd ~/lerobot_alohamini
 python -m lerobot.scripts.lerobot_train \
-  --dataset.repo_id=<队伍>/<数据集名>_visual_only \
-  --dataset.root=~/.cache/huggingface/lerobot/<队伍>/<数据集名>_visual_only \
+  --dataset.repo_id=team_demo/pickup_v1_clean_visual_only \
+  --dataset.root="${HF_LEROBOT_HOME:-$HOME/.cache/huggingface/lerobot}/team_demo/pickup_v1_clean_visual_only" \
   --policy.type=am_act \
   --policy.device=cuda \
-  --policy.discrete_action_dims='[14,15,16]' \
-  --policy.discrete_action_values='[[-0.15,0,0.15],[-0.15,0,0.15],[-45,0,45]]' \
-  --policy.discrete_action_class_weights='[[3,1,1.5],[3,1,2],[2,1,2]]' \
-  --policy.discrete_action_loss_weight=1.0 \
   --policy.push_to_hub=false \
-  --output_dir=outputs/<运行名> \
+  --output_dir=outputs/right_am_act_visual \
   --steps=100000 \
   --batch_size=2 \
   --save_freq=10000 \
   --wandb.enable=false
 ```
 
-纯视觉数据集由 `create_alohamini_visual_only_dataset --drop-state` 生成，因此没有 `observation.state`；`--policy.discrete_action_dims='[14,15,16]'` 指定哪些动作维度走离散分类头；`discrete_action_values` 给出各离散维度的类别取值；`discrete_action_class_weights` 为不同类别设置权重；`discrete_action_loss_weight=1.0` 控制离散分类损失在总损失中的权重。CLI 文档特别说明：这些离散维度、动作取值和类别权重来自 AM-ACT README 示例，必须根据自己的动作维度与数据分布核对修改；不需要离散动作时不要照抄这几行。`--save_freq=10000` 表示每 1 万步保存一次检查点。
+### 哪些动作适合按档位预测？
+
+先打开 `meta/info.json` 的 `features.action.names`，逐列对照真实动作。假设一个开关只有关、开两种取值，可以考虑离散分类。若夹爪会按不同开度慢慢收紧，把它硬分成开和关会丢掉中间过程。
+
+在 `am_act` 里，`discrete_action_dims` 选动作列，`discrete_action_values` 列出每列允许的取值，`discrete_action_class_weights` 调整类别权重。别照搬别人的第 14、15、16 列。相机筛选改变的是输入，动作列的含义要单独核对。
 
 ## 训练日志与检查点
 
@@ -121,28 +130,26 @@ python -m lerobot.scripts.lerobot_train \
 
 1. **step 是否持续递增**：终端/日志中出现 step 与 loss 周期性刷新；如果卡在第一步不动，先查数据路径、显卡和依赖。
 2. **loss 是否有限**：出现 `nan`、`inf` 或异常暴涨，先停止并检查数据、学习率、batch size 与预处理，不要盲等。
-3. **检查点是否落盘**：通常在 `outputs/<运行名>/checkpoints/<step>/pretrained_model`，例如 `outputs/train/act_test/checkpoints/100000/pretrained_model`。评估时把 `--hf_model_id` 指向该 `pretrained_model` 目录，而不是整个 `outputs`。
+3. **磁盘上有没有模型**。到 `outputs/<运行名>/checkpoints/<step>/pretrained_model/` 里找配置、权重和处理器文件。记下步数，评估时指向完整的 `pretrained_model` 目录。
 
 训练过程中可在另一终端运行 `nvidia-smi` 观察显存和 GPU 利用率；显存不足时先减小 `batch_size`，不要同时开多个训练进程抢同一张卡。
 
 ## 本地 3060 经验与使用边界
 
-讲义第 7.2 节用 RTX 3060 12 GB 和 50 回合数据做过两次训练。10 万步约 8 小时，批大小改为 16、步数减到 2 万步后约 3 小时。估算自己的耗时，可以先计时 100 步。讲义混用了 `--batchsize` 和 `--batch_size`，以本机 `lerobot-train --help` 列出的拼写为准。
+讲义第 7.2 节记录了两次 RTX 3060 12 GB 训练。用 50 个回合跑 10 万步，约 8 小时。另一次把批大小调到 16、总步数调到 2 万，约 3 小时。两项参数都变了，不能只凭这两个数字推算加大批次能省多少时间。赛场上按自己的日志计时，先算清哪一次保存来得及取回。
 
 ## 常见问题
 
-- **把方法 1 当成纯 ACT**：课程命令实际是 `am_act`，部署前核对检查点 `type`。
+- **模型类型选错**。看 `pretrained_model/config.json` 的 `type`，别靠输出文件夹的名字判断。
 - **`--dataset.root` 指向用户根目录**：必须指向含 `meta/info.json` 的数据集目录。
 - **`output_dir` 复用**：旧检查点混在一起，无法判断是哪次实验；每次换新目录名。
 - **纯视觉数据仍保留 `observation.state` 或相机名不一致**：先按上一章检查生成结果再训练。
 - **忘记 `LD_LIBRARY_PATH`**：新终端训练报动态库错误时先补这一行。
 
-## 自检清单
+## 100 步跑完，先看这三处
 
-- [ ] 能说出 ACT、Diffusion、Pi0 的定位差异，并知道站内 [模型对比](/naict/#models) 的位置。
-- [ ] 能指出讲义方法 1 标题与 `--policy.type=am_act` 的不一致。
-- [ ] 能逐项解释 `dataset.root`、`policy.type`、`output_dir`、`steps`、`batch_size`、`save_freq`。
-- [ ] 知道 `am_act` 的离散动作参数来自 README 示例，必须按自己的动作空间核对。
-- [ ] 能从日志确认 step 递增、loss 有限、检查点目录已生成。
+- [ ] 日志走到第 100 步，loss 没有出现 NaN 或 inf。
+- [ ] 输出目录里找得到 pretrained_model，配置和权重都在。
+- [ ] 配置中的策略类型、相机名、动作维度与这批数据相符。若不符，先查训练读的是哪个目录。
 
 本地算力不足或需要训练 π0.5 时，转到 [云端训练](/naict/guide/08-cloud-training/)。

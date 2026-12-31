@@ -98,7 +98,7 @@ test('搜索资源不可达时使用静态清单', async ({ page }) => {
 test('博客分页、跨页筛选、目录、公式、高亮与前后文', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-write', 'clipboard-read']);
   await page.goto('blog/');
-  // 现有 3 篇 NAiCT 论文笔记，每页 2 篇：第 1 页 act-timing、diffusion-and-flow。
+  // 每页两篇，首页为 why-you-need-attention 和 act-timing。
   await expect(page.locator('[data-item]:visible')).toHaveCount(2);
   const pager = page.locator('nav.pagination');
   await expect(pager).toBeVisible();
@@ -108,18 +108,18 @@ test('博客分页、跨页筛选、目录、公式、高亮与前后文', async
   await expect(pager).toHaveAttribute('data-pagefind-ignore', '');
   // 跨页筛选汇总所有卡片，清除后回到原页。
   await page.getByRole('button', { name: '论文笔记', exact: true }).click();
-  await expect(page.locator('article:visible')).toHaveCount(3);
+  await expect(page.locator('article:visible')).toHaveCount(4);
   await expect(pager).toBeHidden();
   await page.selectOption('#tag', 'HaMeR');
   await expect(page.locator('article:visible')).toHaveCount(1);
   await expect(page.locator('article:visible')).toContainText('手部');
   await page.goBack();
-  await expect(page.locator('article:visible')).toHaveCount(3);
+  await expect(page.locator('article:visible')).toHaveCount(4);
   await page.click('#clear-filters');
   await expect(page.locator('[data-item]:visible')).toHaveCount(2);
   // 卡片标签链接带 ?tag=，进入后只留下对应文章。
-  await page.click('.tags a:text-is("#ACT")');
-  await expect(page.locator('#tag')).toHaveValue('ACT');
+  await page.click('.tags a:text-is("#AM-ACT")');
+  await expect(page.locator('#tag')).toHaveValue('AM-ACT');
   await expect(page.locator('article:visible')).toHaveCount(1);
   await expect(page.locator('article:visible h2 a')).toContainText('夹爪');
   await page.locator('article:visible h2 a').click();
@@ -139,9 +139,9 @@ test('博客分页、跨页筛选、目录、公式、高亮与前后文', async
   // 文章头部的标签链接回到博客列表并按标签筛选。
   await page.locator('.article-header .tag').first().click();
   await expect(page.locator('#tag')).toHaveValue('NAiCT');
-  // 归档列出全部 3 篇；最后一篇是 hand-to-robot，含表格、公式和站内链接。
+  // 归档列出全部 4 篇；最后一篇是 hand-to-robot，含表格、公式和站内链接。
   await page.getByRole('link', { name: '文章归档', exact: true }).click();
-  await expect(page.locator('.archive-link')).toHaveCount(3);
+  await expect(page.locator('.archive-link')).toHaveCount(4);
   await page.locator('.archive-link').last().click();
   await expect(page.locator('h1')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
   await expect(page.locator('.prose table')).toBeVisible();
@@ -154,8 +154,8 @@ test('博客分页跳转、边界状态与第 2 页筛选', async ({ page }) => 
   await page.goto('blog/');
   await page.locator('nav.pagination a.next').click();
   await expect(page).toHaveURL(root + 'blog/page/2/');
-  await expect(page.locator('[data-item]:visible')).toHaveCount(1);
-  await expect(page.locator('article:visible h2 a')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
+  await expect(page.locator('[data-item]:visible')).toHaveCount(2);
+  await expect(page.locator('article:visible h2 a').last()).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
   const pager = page.locator('nav.pagination');
   await expect(pager.locator('[aria-current="page"]')).toHaveText('2');
   await expect(pager.locator('.next')).toHaveCount(0);
@@ -163,7 +163,7 @@ test('博客分页跳转、边界状态与第 2 页筛选', async ({ page }) => 
   // 页码 1 指向 /blog/，不生成重复的 /blog/page/1/。
   await expect(pager.locator('a.page', { hasText: '1' })).toHaveAttribute('href', root + 'blog/');
   // 选择第 1 页的标签也能直接到达该文章。
-  await page.selectOption('#tag', 'ACT');
+  await page.selectOption('#tag', 'AM-ACT');
   await expect(page.locator('article:visible h2')).toContainText('夹爪');
   await page.click('#clear-filters');
   await page.selectOption('#tag', 'HaMeR');
@@ -324,4 +324,26 @@ test('搜索优先命中小节，项目列表可直接使用应用', async ({ pa
   await expect(page.getByText('FRC Robot Dashboard', { exact: false }).first()).toBeVisible();
   await page.getByRole('link', { name: '直接运行 · 轨迹编辑器' }).click();
   await expect(page).toHaveURL(root + 'apps/trajectory/');
+});
+
+test('Attention 原图、Softmax 平移与 Query 交换', async ({ page }) => {
+  await page.goto('blog/why-you-need-attention/');
+  const figures = page.locator('.paper-chart img');
+  await expect(figures).toHaveCount(2);
+  for (const image of await figures.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate((element: HTMLImageElement) => element.decode());
+  }
+  const soft = page.locator('attention-lab[data-mode="softmax"]');
+  await expect(soft).toContainText('66.52%');
+  await soft.locator('[data-change]').click();
+  await expect(soft).toContainText('66.52%');
+  await soft.locator('[data-equal]').click();
+  await expect(soft).toContainText('33.33%');
+  const attention = page.locator('attention-lab[data-mode="attention"]');
+  await expect(attention).toContainText('(0.755, 0.335)');
+  await attention.locator('[data-change]').click();
+  await expect(attention).toContainText('(0.755, 0.91)');
+  await attention.getByRole('checkbox').uncheck();
+  await expect(attention).not.toContainText('(0.755, 0.91)');
 });

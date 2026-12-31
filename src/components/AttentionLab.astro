@@ -1,0 +1,90 @@
+---
+interface Props { mode: 'softmax' | 'attention' }
+const { mode } = Astro.props;
+const soft = mode === 'softmax';
+const names = ['animal','street','it'];
+const labels = soft ? names : ['Q₁ / √2','Q₂ / √2','animal 的 V₁'];
+---
+<attention-lab data-mode={mode} role="group" aria-label={soft ? 'Softmax 计算' : '自注意力计算'}>
+  <div class="top"><strong>{soft ? 'Softmax' : 'Self-Attention · it'}</strong><button type="button" data-reset>重置</button></div>
+  {labels.map((label,i) => <label><span>{label}</span><input type="range" min={soft?-10:-3} max={soft?10:3} step="0.5" value={(soft?[2,1,0]:[1,0,1])[i]} /><output /></label>)}
+  <div class="actions">
+    <button type="button" data-change>{soft?'全部 +1':'交换 Q 的分量'}</button>
+    {soft ? <button type="button" data-equal>全部归零</button> : <label><input type="checkbox" checked /> 除以 √2</label>}
+  </div>
+  <div class="detail"></div>
+  <div class="gridrow">{(soft?['token','分数','指数','权重']:['token','K','分数','权重','V']).map(x=><span>{x}</span>)}</div>
+  {names.map(name=><div class="gridrow result"><span>{name}</span><span/><span/><span/>{!soft && <span/>}</div>)}
+  <div class="sum" aria-live="polite"></div>
+</attention-lab>
+<script>
+  class AttentionLab extends HTMLElement {
+    connectedCallback(){
+      if(this.dataset.ready) return;
+      this.dataset.ready='yes';
+      const soft=this.dataset.mode==='softmax';
+      const controls=[...this.querySelectorAll<HTMLInputElement>('input[type=range]')];
+      const scale=this.querySelector<HTMLInputElement>('input[type=checkbox]');
+      const rows=this.querySelectorAll<HTMLElement>('.result');
+      const format=(x:number)=>String(+x.toFixed(3));
+      const render=()=>{
+        const [a,b,c]=controls.map(el=>el.valueAsNumber) as [number,number,number];
+        controls.forEach(el=>el.nextElementSibling!.textContent=el.value);
+        const k=[[2,0],[1,1],[0,2]] as const, v=[[c,0],[0,1],[1,1]];
+        const dots=k.map(([x,y])=>(a*x+b*y)*Math.SQRT2);
+        const scores=soft?[a,b,c]:dots.map(x=>scale?.checked?x/Math.SQRT2:x);
+        const exp=scores.map(x=>Math.exp(x-Math.max(...scores)));
+        const weights=exp.map(x=>x/exp.reduce((s,t)=>s+t,0));
+        const change=this.querySelector<HTMLButtonElement>('[data-change]')!;
+        change.disabled=soft && Math.max(...scores)>9;
+        this.querySelector('.detail')!.textContent=soft?'指数项 eˢ 的和 ≈ '+format(scores.reduce((s,t)=>s+Math.exp(t),0)):
+          'Q = ('+[a,b].map(x=>format(x*Math.SQRT2)).join(', ')+')　QKᵀ = ['+dots.map(format).join(', ')+']';
+        rows.forEach((row,i)=>{
+          const pct=(weights[i]!*100).toFixed(2)+'%';
+          const fields=soft?[format(scores[i]!),Math.exp(scores[i]!).toPrecision(3),pct]:
+            ['('+k[i]+')',format(scores[i]!),pct,'('+v[i]+')'];
+          fields.forEach((x,j)=>row.children[j+1]!.textContent=x);
+          row.style.setProperty('--weight',pct);
+        });
+        const out=[0,1].map(j=>format(weights.reduce((s,w,i)=>s+w*v[i]![j]!,0)));
+        this.querySelector('.sum')!.textContent=soft?'权重之和 = 1':
+          weights.map((w,i)=>format(w)+' × ('+v[i]+')').join(' + ')+' ≈ ('+out.join(', ')+')';
+      };
+      this.oninput=render;
+      this.querySelector('button[data-reset]')!.addEventListener('click',()=>{
+        controls.forEach(x=>x.value=x.defaultValue);
+        if(scale) scale.checked=true;
+        render();
+      });
+      this.querySelector('[data-change]')!.addEventListener('click',()=>{
+        if(soft) controls.forEach(x=>x.valueAsNumber++);
+        else [controls[0]!.value,controls[1]!.value]=[controls[1]!.value,controls[0]!.value];
+        render();
+      });
+      this.querySelector('[data-equal]')?.addEventListener('click',()=>{
+        controls.forEach(x=>x.value='0');render();
+      });
+      render();
+    }
+  }
+  if(!customElements.get('attention-lab')) customElements.define('attention-lab',AttentionLab);
+</script>
+<style>
+  attention-lab{display:block;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(10px,3vw,24px);margin:1.6rem 0;font: 15px/1.6 var(--font-sans);color:var(--text);font-variant-numeric:tabular-nums}
+  .top,.actions,label{display:flex;align-items:center;gap:10px}
+  .top{justify-content:space-between;font-size:17px;margin-bottom:12px}
+  label{min-height:40px}
+  label span{width:7em}
+  input{accent-color:var(--accent);cursor:pointer}
+  input[type=range]{min-width:0;flex:1}
+  output{width:3em;text-align:right;color:var(--accent)}
+  .actions{flex-wrap:wrap;margin:12px 0}
+  button{font-size:14px;padding:5px 12px;cursor:pointer;border:1px solid var(--border);border-radius:8px;background:var(--raised);color:var(--text)}
+  button:hover{border-color:var(--accent)}
+  button:disabled{opacity:.5}
+  .detail,.sum{padding:10px 0;font-family:var(--font-mono);font-size:14px;overflow-wrap:anywhere}
+  .sum{color:var(--accent);padding-bottom:0}
+  .gridrow{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.35fr 1fr;text-align:center;padding:8px 0;font-size:clamp(11px,2.9vw,15px)}
+  [data-mode=softmax] .gridrow{grid-template-columns:1fr .8fr 1.4fr 1.3fr}
+  .result{border-top:1px solid var(--line);background:linear-gradient(to right,color-mix(in srgb,var(--accent) 16%,transparent) var(--weight),transparent var(--weight))}
+</style>

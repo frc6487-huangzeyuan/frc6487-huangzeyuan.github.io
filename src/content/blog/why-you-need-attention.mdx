@@ -1,0 +1,159 @@
+---
+title: "Why you need Attention"
+description: "The animal didn't cross the street because it was too tired. 如果把 tired 改成 wide，it 对 animal 的 Attention Score 会变吗？"
+date: 2026-12-31
+category: "论文笔记"
+tags: ["Transformer", "Self-Attention", "NLP", "ACT"]
+draft: false
+---
+
+import AttentionLab from '@/components/AttentionLab.astro';
+
+[Attention Is All You Need](https://arxiv.org/pdf/1706.03762v7)
+
+GPT、ACT 这些术语都有一个共同的后缀
+
+**T for Transformer**
+
+2017 年，Ashish Vaswani et al. 在 arXiv 上发表了 *Attention Is All You Need*。作为现代人工智能领域最具奠基意义的论文之一，它提出的 **Transformer** 架构不仅改变了 NLP（Natural Language Processing 自然语言处理）技术，也奠定了 GPT、BERT 乃至视觉大模型、多模态大模型及部分具身智能世界模型的技术基础。
+
+## 历史背景
+
+在 2017 年之前，序列建模主要依靠 RNN 等循环结构模型。RNN 的出现固然也是开创性的，但是其序列化的计算顺序注定了其难以在时间维度上并行计算，同时相距很远的信息之间也需要经过多次的状态传递。因此，长序列训练时反向传播（BP）阶段也容易出现梯度消失或梯度爆炸的问题。
+
+2014 年 [Bahdanau et al.](https://arxiv.org/abs/1409.0473) 提出了应用于神经网络翻译的注意力机制。传统的 Seq2Seq 模型需要将整个输入句子压缩成一个固定长度的向量，而 Attention 允许 Decoder 根据当前任务动态地从输入序列中提取相关信息。这意味着将一句英语翻译成中文时，模型不再需要依赖一个包含整个句子信息的向量，而是重点根据当前要生成的词读取原句中与其相关的部分。
+
+但此时的 Attention 还只是 RNN 的辅助模块。
+
+2017 年，Google 的研究人员提出了一个关键问题。**既然 Attention 本身就可以建立序列中不同位置间的联系，为什么还需要 RNN？**
+
+于是 Transformer 应运而生，移除了原先用于序列建模的循环结构和卷积结构。
+
+原论文在英德、英法机器翻译任务上均取得了当时的 SOTA 效果。其中在 WMT 2014 英法翻译任务上取得 41.8 BLEU 的 Transformer big，在 8 块 P100 上训练了 3.5 天。
+
+<figure class="paper-chart">
+<a href="/images/papers/transformer-1.png"><img src="/images/papers/transformer-1.png" width="928" height="1344" style="max-width: min(100%, 440px); margin: auto" alt="Transformer 左侧为 Encoder，右侧为 Decoder，Encoder 输出接入 Decoder 中间的 Multi-Head Attention" /></a>
+<figcaption><a href="https://arxiv.org/pdf/1706.03762v7#page=3">Attention Is All You Need · Vaswani et al.，图 1，第 3 页</a>　先看左下角的 Multi-Head Attention。三根箭头都来自同一个地方。</figcaption>
+</figure>
+
+## 技术原理
+
+### 1. Self-Attention 自注意力
+
+考虑下面的英语句子
+
+> The animal didn't cross the street because it was too tired.
+
+当模型处理 `it` 时，需要理解其指代 `animal` 而非 `street`。Self-Attention 允许每一个 token 直接与序列中的其他 token 建立联系，并且根据相关程度分配不同权重。经过自注意力计算后的每个 token 的表示也就包含了上下文信息。
+
+现在把最后一个单词改掉。
+
+> The animal didn't cross the street because it was too **wide**.
+
+很显然这次太宽的是马路。
+
+那么在第一层 Self-Attention 中，`it` 和 `street` 的点积会因此变大吗？
+
+### 2. Query Key Value
+
+原论文中 Self-Attention 的计算公式如下
+
+$$
+\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+$$
+
+乍一看这个公式有点莫名其妙。输入的明明只有一句话，哪来的三个矩阵？
+
+假设一个单词对应一个 token，将每个 token 的词向量加上位置编码，按行排成一个矩阵 $X$。对 $X$ 分别做三次线性变换
+
+$$
+Q=XW^Q,\quad K=XW^K,\quad V=XW^V
+$$
+
+其中 $W^Q$、$W^K$、$W^V$ 都是训练得到的参数。同一个 `it` 也就有了自己的 Query、Key 和 Value。
+
+只考虑 `it` 这一行。取出它的 Query，分别与所有单词的 Key 做点积，其中也包括 `it` 自己。把所有行一起算就是 $QK^T$。假设有 11 个单词，那么无论每个向量有多少维，最后得到的都是一个 $11\times11$ 的矩阵。
+
+现在可以回答刚才的问题了。**没变。**
+
+`it` 还是第 8 个单词，`street` 还是第 6 个单词。两者的词向量、位置编码都没变，乘的又是同样的参数矩阵，点积怎么会变呢？
+
+但 $QK^T$ 的第 8 行第 11 列就不一定了。
+
+### 3. Softmax
+
+假设只保留 `animal`、`street` 和 `it`，点积除以 $\sqrt{d_k}$ 后分别为 2、1、0。现在要按这三个数分配权重，直接除以它们的和不就可以了吗？
+
+如果是 1、0、−1 呢？
+
+Softmax 的做法也很简单，先以 $e$ 为底取指数，再除以所有指数项的和。
+
+$$
+p_i=\frac{e^{s_i}}{\sum_j e^{s_j}}
+$$
+
+于是 `animal` 所占的权重为 $e^2/(e^2+e+1)\approx 66.52\%$。试着给下面三个数同时加上 1。
+
+<AttentionLab mode="softmax" />
+
+三个数都变大了，结果一点没变。分子分母同时乘了一个 $e$ 而已。这也是为什么实际计算 Softmax 时可以先把每个数减去其中的最大值，防止指数运算溢出。
+
+再把第三个数单独调大。前两个数对应的权重都减小了，但是二者的比值仍为 $e$。
+
+所以把 `tired` 改成 `wide`，即使 `it` 对 `animal` 和 `street` 的权重都变了，**第一层同一个 Head 里这两个权重的大小关系也不会反过来**。不过读进来的第 11 个 Value 已经可以不同了。到了第二层，连 `it` 本身的表示都可能变了。
+
+### 4. Scaled Dot-Product Attention
+
+还有两个问题。为什么要除以 $\sqrt{d_k}$？Value 到底有什么用？
+
+假设 Query 和 Key 的各分量相互独立，均值为 0，方差为 1。两个 $d_k$ 维向量做点积相当于将 $d_k$ 个乘积相加，所得结果的方差为 $d_k$，标准差自然就是 $\sqrt{d_k}$。
+
+原论文的 base 模型中 $d_k=64$。如果把刚才的 2、1、0 原样放大 8 倍，Softmax 后第一项的权重就已经超过了 99.96%。再稍微改变一下分数，输出几乎没有变化，梯度也很小。这就是 Scale 的作用。
+
+至于 Value，假设三个单词的 Value 分别为 $(1,0)$、$(0,1)$ 和 $(1,1)$，那么 `it` 这一行的输出就是
+
+$$
+0.665(1,0)+0.245(0,1)+0.090(1,1)\approx(0.755,0.335)
+$$
+
+下面随便取了几组二维向量方便计算，和实际模型的参数无关。可以把 `it` 的 Query 的两个分量对调一下，再单独改一下 `animal` 的 Value。
+
+<AttentionLab mode="attention" />
+
+只改 Value，权重纹丝不动，输出却变了。再回过头看原论文的图，最右边的 V 绕了这么大一圈，直到最后一次矩阵乘法才用上。
+
+<figure class="paper-chart">
+<a href="/images/papers/transformer-2.png"><img src="/images/papers/transformer-2.png" width="1368" height="816" loading="lazy" alt="左图 Q 和 K 相乘后缩放、可选遮罩、Softmax，再乘 V。右图多个注意力头拼接后线性变换" /></a>
+<figcaption><a href="https://arxiv.org/pdf/1706.03762v7#page=4">Attention Is All You Need · Vaswani et al.，图 2，第 4 页</a>　左侧为 Scaled Dot-Product Attention，右侧为 Multi-Head Attention。</figcaption>
+</figure>
+
+### 5. Multi-Head Attention
+
+上面算了半天只算了一个 Head 的一行。
+
+原论文的 Transformer base 中，每个 token 用一个 512 维向量表示。每个 Head 都有自己的一组 $512\times64$ 的投影矩阵，分别得到 64 维的 Query、Key 和 Value。8 个 Head 同时计算，再把所得的 8 个 64 维向量拼起来，恰好又是 512 维，最后再乘一个 $W^O$。
+
+这里有个很容易搞混的地方。每个 Head 都能读到完整的 512 维输入。如果直接把输入每 64 维切一刀，那第一个 Head 就永远看不到第 65 维了。
+
+## 回到机器翻译
+
+图 1 里一共有三处橙色的 Multi-Head Attention。左边的已经算完了，右边的两个又有什么区别？
+
+假设现在将上面那句话翻译成中文，Decoder 已经生成了「这只动物没有过马路，因为」。训练时标准答案整句话都在显存里。如果直接做一次上面的 Self-Attention，模型完全可以去看后面的「它」。
+
+于是就有了右下角的 Masked Multi-Head Attention。将当前位置之后的分数在 Softmax **之前**置为负无穷，取指数后就变成了 0。训练时可以把整句话并行计算，实际生成时仍然得一个 token 一个 token 地生成。
+
+但是英文原句早就给全了，当然可以看最后的 `tired`。沿着图 1 左侧 Encoder 最上面那根线往右看，会发现它分成了两根箭头，接入了右边中间的 Multi-Head Attention。Key 和 Value 来自英文，Query 来自正在生成的中文一侧。这就是 Cross-Attention。
+
+最后再看图 1 最上面的 Softmax。它和刚才算的 Softmax 完全一样，只不过这次分配概率的对象变成了整个词表里的 token。
+
+## ACT 里的 T
+
+再看一下 [Zhao et al. 的 ACT 原论文图 4](https://arxiv.org/pdf/2304.13705v1#page=4)。把摄像头拍到的图像经过 CNN 提取特征，展平后和关节位置、隐变量 $z$ 一起送入 Transformer Encoder。Decoder 则一次性预测一段动作。
+
+这里就很有意思了。假设要预测未来 100 帧的关节位置，第 1 帧的动作都还没算出来，第 2 帧拿什么作为输入？
+
+看图中标出的 position embeddings (fixed)。100 个位置事先就可以给定，分别对应动作块中的第 1 帧到第 100 帧。至于这 100 帧到底应该怎么动，则要去读 Encoder 的输出。
+
+所以 ACT 推理时完全可以一次算出 100 帧动作。至于下一帧又拍了一张照片，又算出了 100 帧，和上一组重叠的 99 帧怎么办，那就是[之前那篇文章里讲的 Temporal Ensembling](/blog/act-timing/) 了。

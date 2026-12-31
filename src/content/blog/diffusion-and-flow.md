@@ -14,16 +14,16 @@ tags: ["NAiCT", "Diffusion Policy", "π₀.₅", "X-VLA", "流匹配"]
 
 <aside class="abstract">
 <strong>原论文摘要 · 中文概述</strong>
-<p><a href="https://arxiv.org/abs/2303.04137">Diffusion Policy · Chi 等 ↗</a>　作者将机器人根据视觉做决策的过程建模为条件扩散。模型从噪声出发，反复修正一段动作，执行其中一部分后再观察环境。这样，同一个场景可以对应多种可行的动作序列。论文在四套基准的十二项任务上评估了这个方法，相对已有方法的平均提升为 46.9%。</p>
+<p><a href="https://arxiv.org/abs/2303.04137">Diffusion Policy · Chi et.al ↗</a>　作者将机器人根据视觉做决策的过程建模为条件扩散。模型从噪声出发，反复修正一段动作，执行其中一部分后再观察环境。这样，同一个场景可以对应多种可行的动作序列。论文在四套基准的十二项任务上评估了这个方法，相对已有方法的平均提升为 46.9%。</p>
 </aside>
 
 ## Diffusion Policy 去噪的对象是动作
 
-[Chi 等人的 Diffusion Policy](https://diffusion-policy.cs.columbia.edu/) 把一段示范动作写成一个矩阵。每一行是一个时刻，每一列是一个动作维度。相机图像和机器人状态提供条件，模型在**动作矩阵**上做去噪。
+[Chi et.al 的 Diffusion Policy](https://diffusion-policy.cs.columbia.edu/) 把一段示范动作写成一个矩阵。每一行是一个时刻，每一列是一个动作维度。相机图像和机器人状态提供条件，模型在**动作矩阵**上做去噪。
 
 <figure class="paper-chart">
 <a href="/images/papers/diffusion.png"><img src="/images/papers/diffusion.png" width="1618" height="463" loading="lazy" alt="Diffusion Policy 图 2，从左向右读，图像和状态用作条件，反复去噪的是中间那段动作，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2303.04137v5#page=3">Diffusion Policy · Chi 等，原文图 2</a>　从左向右读，图像和状态用作条件，反复去噪的是中间那段动作。右侧展示了两种网络结构。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2303.04137v5#page=3">Diffusion Policy · Chi et.al，原文图 2</a>　从左向右读，图像和状态用作条件，反复去噪的是中间那段动作。右侧展示了两种网络结构。</figcaption>
 </figure>
 
 训练时，从数据中取一段动作 $A$，采样噪声等级 $k$ 和高斯噪声 $\epsilon$。用标准的噪声预测写法构造带噪样本
@@ -88,7 +88,7 @@ print(executable_slice(list(range(19, 35)), 2, 6))
 
 <figure class="paper-chart">
 <a href="/images/papers/pi0.png"><img src="/images/papers/pi0.png" width="1684" height="498" loading="lazy" alt="π₀ 图 3，跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2410.24164v4#page=4">π₀ · Black 等，原文图 3</a>　跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2410.24164v4#page=4">π₀ · Black et.al，原文图 3</a>　跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息。</figcaption>
 </figure>
 
 $$
@@ -136,7 +136,7 @@ $$
 
 <figure class="paper-chart">
 <a href="/images/papers/x-vla.png"><img src="/images/papers/x-vla.png" width="1606" height="434" loading="lazy" alt="X-VLA 图 2，比较四种接入不同机器人的做法，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2510.10274v1#page=4">X-VLA · Zheng 等，原文图 2</a>　比较四种接入不同机器人的做法。最右侧的软提示和观测一起进入模型。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2510.10274v1#page=4">X-VLA · Zheng et.al，原文图 2</a>　比较四种接入不同机器人的做法。最右侧的软提示和观测一起进入模型。</figcaption>
 </figure>
 
 以 Simpler-WidowX 的适配成功率为例，表中加入软提示之前一行为 64.6%，加入后为 73.8%，相差 9.2 个百分点。后面还有扩大模型和两阶段适配等变化，不能把最后一行的全部提升归给软提示。

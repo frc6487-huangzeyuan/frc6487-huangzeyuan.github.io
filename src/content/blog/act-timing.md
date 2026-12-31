@@ -10,11 +10,11 @@ tags: ["NAiCT", "ACT", "AM-ACT", "RTC", "模仿学习"]
 
 假设机械臂已经靠近杯子。前两次预测认为夹爪还应该张开，最新一次预测要求立刻合拢。三个结果都针对**现在**，究竟发哪一个？
 
-读 [Zhao 等人的 ACT 论文](https://arxiv.org/abs/2304.13705) 时，我最关心的是算法 2 里那个看起来很普通的加权平均。对照双臂评估代码后，有三个时间量值得分开看。模型一次看多远，程序多久重新预测，以及最后一条命令什么时候到达。
+读 [Zhao et.al 的 ACT 论文](https://arxiv.org/abs/2304.13705) 时，我最关心的是算法 2 里那个看起来很普通的加权平均。对照双臂评估代码后，有三个时间量值得分开看。模型一次看多远，程序多久重新预测，以及最后一条命令什么时候到达。
 
 <aside class="abstract">
 <strong>原论文摘要 · 中文概述</strong>
-<p><a href="https://arxiv.org/abs/2304.13705">ACT · Zhao 等 ↗</a>　低成本机械臂能完成装电池这样的精细操作吗？作者用遥操作采集双臂示范，让 Transformer 一次生成一段动作，以缓解逐步决策的误差积累，并容纳不同操作者的动作差异。论文报告了六项实物任务，其中开调料杯和装电池等任务只用了约十分钟的示范数据，成功率达到 80% 至 90%。</p>
+<p><a href="https://arxiv.org/abs/2304.13705">ACT · Zhao et.al ↗</a>　低成本机械臂能完成装电池这样的精细操作吗？作者用遥操作采集双臂示范，让 Transformer 一次生成一段动作，以缓解逐步决策的误差积累，并容纳不同操作者的动作差异。论文报告了六项实物任务，其中开调料杯和装电池等任务只用了约十分钟的示范数据，成功率达到 80% 至 90%。</p>
 </aside>
 
 ## 图 8 里有两个不同的实验
@@ -28,7 +28,7 @@ ACT 把未来一段动作作为一个训练目标。示范时有的操作者接�
 
 <figure class="paper-chart">
 <a href="/images/papers/act-results.png"><img src="/images/papers/act-results.png" width="1624" height="416" loading="lazy" alt="ACT 图 8，本文看左边两幅，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2304.13705v1#page=10">ACT · Zhao 等，原文图 8</a>　本文看左边两幅。图 (a) 改变动作块长度，图 (b) 比较是否启用时间集成。图 (c) 和 (d) 分别讨论 CVAE 和控制频率。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2304.13705v1#page=10">ACT · Zhao et.al，原文图 8</a>　本文看左边两幅。图 (a) 改变动作块长度，图 (b) 比较是否启用时间集成。图 (c) 和 (d) 分别讨论 CVAE 和控制频率。</figcaption>
 </figure>
 
 这解释了为什么不能把“100 步”当成比赛的固定答案。把训练时预测的长度从 1 改到 100，需要重新训练。把已有模型的执行段从 10 步缩到 4 步，改变的是推理时重新取观测的节奏。两者回答的问题不同。
@@ -37,7 +37,7 @@ ACT 把未来一段动作作为一个训练目标。示范时有的操作者接�
 
 <figure class="paper-chart">
 <a href="/images/papers/act-chunks.png"><img src="/images/papers/act-chunks.png" width="552" height="428" loading="lazy" alt="ACT 图 5，每行是一轮预测，同一列才是给同一时刻的动作建议，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2304.13705v1#page=4">ACT · Zhao 等，原文图 5</a>　每行是一轮预测，同一列才是给同一时刻的动作建议。沿列往下读，就能看出哪些值要一起加权。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2304.13705v1#page=4">ACT · Zhao et.al，原文图 5</a>　每行是一轮预测，同一列才是给同一时刻的动作建议。沿列往下读，就能看出哪些值要一起加权。</figcaption>
 </figure>
 
 下面是手算例子。每行是一轮预测，每列代表希望执行动作的时刻。数字是夹爪开度，单位为毫米。
@@ -91,16 +91,16 @@ $m=0$ 时三者等权，结果是 $(30+24+6)/3=20$ mm。取 $m=\ln 2$，相对�
 
 <figure class="paper-chart">
 <a href="/images/papers/rtc.png"><img src="/images/papers/rtc.png" width="1204" height="475" loading="lazy" alt="RTC 图 3，左边深色部分是推理期间已经来不及改的动作，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2506.07339v2#page=4">RTC · Black 等，原文图 3</a>　左边深色部分是推理期间已经来不及改的动作。往右看，旧动作对新预测的约束逐渐减弱。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2506.07339v2#page=4">RTC · Black et.al，原文图 3</a>　左边深色部分是推理期间已经来不及改的动作。往右看，旧动作对新预测的约束逐渐减弱。</figcaption>
 </figure>
 
-[Black 等人的 RTC 论文](https://arxiv.org/abs/2506.07339) 把新旧动作块的交接看作序列补全。机器人继续执行旧块，后台根据推理延迟估计哪些动作已经来不及更改。这一段给新块强约束，后面仍可调整的重叠部分逐渐减弱约束，使新观测有机会改变后续计划。
+[Black et.al 的 RTC 论文](https://arxiv.org/abs/2506.07339) 把新旧动作块的交接看作序列补全。机器人继续执行旧块，后台根据推理延迟估计哪些动作已经来不及更改。这一段给新块强约束，后面仍可调整的重叠部分逐渐减弱约束，使新观测有机会改变后续计划。
 
 [图 6](https://arxiv.org/pdf/2506.07339#page=8)同时比较了任务进度和真实经过的时间。作者用每回合完成比例除以耗时，再对回合求平均。在额外注入 100 ms、200 ms 延迟的两组实验中，RTC 的平均吞吐量优势达到统计显著。这里量的是单位时间完成的任务进度，不能把它读成所有策略在任何机器人上都能提升相同的成功率。
 
 <figure class="paper-chart">
 <a href="/images/papers/rtc-results.png"><img src="/images/papers/rtc-results.png" width="1257" height="677" loading="lazy" alt="RTC 图 6，上排分任务看进度，下排左图看实际耗时，右图比较额外推理延迟对吞吐量的影响，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2506.07339v2#page=8">RTC · Black 等，原文图 6</a>　上排分任务看进度，下排左图看实际耗时，右图比较额外推理延迟对吞吐量的影响。</figcaption>
+<figcaption><a href="https://arxiv.org/pdf/2506.07339v2#page=8">RTC · Black et.al，原文图 6</a>　上排分任务看进度，下排左图看实际耗时，右图比较额外推理延迟对吞吐量的影响。</figcaption>
 </figure>
 
 在专栏所用的 AlohaMini 版本中，π₀ 和 π₀.₅ 能接收旧块余量与推理延迟。ACT、AM-ACT 和 Diffusion Policy 的现有接口没有接入这条 RTC 路径。论文讨论的适用范围比具体软件版本更广。

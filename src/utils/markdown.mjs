@@ -17,7 +17,7 @@ const clean = rehypeSanitize({
     span: [['className', 'line'], ['style', style]],
     aside: [['className', 'abstract']],
     figure: [['className', 'paper-chart']],
-    div: [['className', 'bar-row']],
+    div: [['className', 'bar-row', 'act-lab', 'flow-lab']],
     meter: ['min', 'max', 'value', 'ariaLabel'],
     svg: ['viewBox', 'role', 'ariaLabel'],
     g: [...drawing, 'textAnchor', 'fontSize'],

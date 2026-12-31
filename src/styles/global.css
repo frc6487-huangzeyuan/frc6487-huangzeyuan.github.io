@@ -429,3 +429,10 @@ a.tag:hover {
     padding-inline: 0.95rem;
   }
 }
+
+.media img[src*="/images/papers/"] {
+  object-fit: contain;
+  padding: 5px;
+  background: white;
+}
+a:hover .media img[src*="/images/papers/"] { transform: none; }

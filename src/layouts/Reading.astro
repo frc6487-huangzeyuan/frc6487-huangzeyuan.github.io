@@ -78,13 +78,14 @@ const cover = 'cover' in data ? data.cover : undefined;
           </ol>
         </details>
       )}
-      {cover && (
+      {cover && !cover.includes("/images/papers/") && (
         <div class="media article-cover" data-pagefind-ignore>
           <img src={url(cover)} alt={('coverAlt' in data && data.coverAlt) || data.title}
             width="960" height="540" fetchpriority="high" />
         </div>
       )}
       <div class="prose" data-guide={blog ? undefined : entry.id}><Content /></div>
+      {blog && <script is:inline type="module" src={url("/labs/papers.js")}></script>}
       <nav class="post-nav" aria-label={blog ? '相邻文章' : '相邻章节'} data-pagefind-ignore>
         {prev ? (
           <a href={link(prev)} rel="prev">

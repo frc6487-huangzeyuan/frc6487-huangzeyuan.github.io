@@ -1,4 +1,6 @@
 ---
+cover: /images/papers/transformer-1.png
+coverAlt: Vaswani et al. 图 1，Transformer 的 Encoder 与 Decoder
 title: "Why you need Attention"
 description: "The animal didn't cross the street because it was too tired. 如果把 tired 改成 wide，it 对 animal 的 Attention Score 会变吗？"
 date: 2026-12-31
@@ -9,9 +11,14 @@ draft: false
 
 import AttentionLab from '@/components/AttentionLab.astro';
 
+<figure class="paper-chart">
+<a href="/images/papers/transformer-1.png"><img src="/images/papers/transformer-1.png" width="928" height="1344" style="max-width: min(100%, 440px); margin: auto" alt="Transformer 左侧为 Encoder，右侧为 Decoder，Encoder 输出接入 Decoder 中间的 Multi-Head Attention" /></a>
+<figcaption><a href="https://arxiv.org/pdf/1706.03762v7#page=3">Attention Is All You Need · Vaswani et al.，图 1，第 3 页</a>　先看左下角的 Multi-Head Attention。三根箭头都来自同一个地方。</figcaption>
+</figure>
+
 [Attention Is All You Need](https://arxiv.org/pdf/1706.03762v7)
 
-GPT、ACT 这些术语都有一个共同的后缀
+GPT、ACT，这两个缩写最后一个字母都是 T。
 
 **T for Transformer**
 
@@ -25,16 +32,11 @@ GPT、ACT 这些术语都有一个共同的后缀
 
 但此时的 Attention 还只是 RNN 的辅助模块。
 
-2017 年，Google 的研究人员提出了一个关键问题。**既然 Attention 本身就可以建立序列中不同位置间的联系，为什么还需要 RNN？**
+这样看来，**既然 Attention 本身就可以建立序列中不同位置间的联系，为什么还需要 RNN？**
 
 于是 Transformer 应运而生，移除了原先用于序列建模的循环结构和卷积结构。
 
 原论文在英德、英法机器翻译任务上均取得了当时的 SOTA 效果。其中在 WMT 2014 英法翻译任务上取得 41.8 BLEU 的 Transformer big，在 8 块 P100 上训练了 3.5 天。
-
-<figure class="paper-chart">
-<a href="/images/papers/transformer-1.png"><img src="/images/papers/transformer-1.png" width="928" height="1344" style="max-width: min(100%, 440px); margin: auto" alt="Transformer 左侧为 Encoder，右侧为 Decoder，Encoder 输出接入 Decoder 中间的 Multi-Head Attention" /></a>
-<figcaption><a href="https://arxiv.org/pdf/1706.03762v7#page=3">Attention Is All You Need · Vaswani et al.，图 1，第 3 页</a>　先看左下角的 Multi-Head Attention。三根箭头都来自同一个地方。</figcaption>
-</figure>
 
 ## 技术原理
 
@@ -53,6 +55,20 @@ GPT、ACT 这些术语都有一个共同的后缀
 很显然这次太宽的是马路。
 
 那么在第一层 Self-Attention 中，`it` 和 `street` 的点积会因此变大吗？
+
+可以自己输一句英语试一下。我把 [Karpathy 训练的 stories260K](https://huggingface.co/karpathy/tinyllamas/tree/main/stories260K) 放在了下面。它只有约 26 万个参数，权重文件只有 1 MB 左右。
+
+<div class="sentence-lab"></div>
+
+点一下 `it`。你会发现它分给 `tired` 的权重居然是 0。换成 `wide` 还是 0。换个 Head 呢？依旧是 0。
+
+先说明一下，刚才讨论的是图 1 左边的 Encoder。刚才跑的小语言模型用的是 **Causal Self-Attention**，读到 `it` 的时候压根没见过后面的 `tired`。如果想让它看到整句话，得点最后一个 token。至于它到底把多少权重分给了 `animal`，可以换几个 Head 看看。这个数字和代词指代正确的概率是两回事。
+
+切到 Token 视图，`animal` 居然被拆成了 `▁a`、`n`、`im`、`a`、`l`。为了方便看图，上面的单词视图用最后一个 token 做 Query，把指向同一个词的几项相加。比如第 $i$ 行分给 `animal` 的权重就是
+
+$$
+P_{i,\mathrm{animal}}=\sum_{j\in\mathrm{animal}}P_{ij}.
+$$
 
 ### 2. Query Key Value
 
@@ -136,6 +152,71 @@ $$
 
 这里有个很容易搞混的地方。每个 Head 都能读到完整的 512 维输入。如果直接把输入每 64 维切一刀，那第一个 Head 就永远看不到第 65 维了。
 
+$$
+H_i=\operatorname{Attention}(XW_i^Q,XW_i^K,XW_i^V)
+$$
+
+$$
+\mathrm{MultiHead}(X)=[H_1;\ldots;H_8]W^O
+$$
+
+顺便一提，上面跑的 stories260K 也有 8 个 Query Head，却只有 4 组 Key 和 Value。相邻的两个 Query Head 共用一组 K、V，这就是 GQA（Grouped Query Attention）。两个 Query 不一样，最后算出来的权重当然也可以不一样。
+
+### 6. Positional Encoding 位置编码
+
+考虑下面的两句话
+
+> The dog bit the man.
+>
+> The man bit the dog.
+
+如果不加位置编码，把 `dog` 和 `man` 交换一下，`bit` 的 Query 没变，两个 Key 交换了位置，两个 Value 也交换了位置。那对 `bit` 来说，无非就是把 $ax+by$ 写成了 $by+ax$。算了半天结果居然一模一样。
+
+再去看图 1 左下角那个加号。原论文直接在词向量上加了下面这一组函数。
+
+$$
+PE_{(pos,2i)}=\sin\left(\frac{pos}{10000^{2i/d_{\rm model}}}\right)
+$$
+
+$$
+PE_{(pos,2i+1)}=\cos\left(\frac{pos}{10000^{2i/d_{\rm model}}}\right)
+$$
+
+<div class="position-lab"></div>
+
+这里为了画图取 $d_{\rm model}=24$。最右边几列怎么几乎是纯色的？算一下第 22 维，从第 0 个位置走到第 39 个位置，正弦函数的自变量一共才变了 $39/10000^{22/24}\approx 0.0084$ rad。
+
+至于为什么正弦和余弦要成对出现，写一下高中学的两角和公式就很明显了。设 $\omega=10000^{-2i/d_{\rm model}}$，令 $a=pos\cdot\omega$，$b=k\omega$。
+
+$$
+\begin{pmatrix}\sin(a+b)\\\cos(a+b)\end{pmatrix}
+=
+\begin{pmatrix}\cos b&\sin b\\-\sin b&\cos b\end{pmatrix}
+\begin{pmatrix}\sin a\\\cos a\end{pmatrix}
+$$
+
+位置平移 $k$ 格，右边的矩阵里连 $pos$ 都没有。对于同一对维度，无论从第几个单词出发，往后数 3 个单词对应的都是同一个线性变换。
+
+这里画的是 2017 年原论文的加法位置编码。刚才的小模型用的是 RoPE，旋转作用在 Query 和 Key 上。
+
+### 7. Add & Norm
+
+图里每个橙色方框上面还有一条绕过去的线。以原论文的 Encoder 为例，设 $X$ 为这一层的输入。
+
+$$
+Y=\mathrm{LayerNorm}(X+\mathrm{MultiHead}(X))
+$$
+
+$$
+Z=\mathrm{LayerNorm}(Y+\mathrm{FFN}(Y))
+$$
+
+$$
+\mathrm{FFN}(y)=\max(0,yW_1+b_1)W_2+b_2
+$$
+
+FFN（Feed Forward Network）把每个位置的 512 维向量先扩展到 2048 维，再变回 512 维。一个句子有 11 个单词，这个 FFN 就在 11 个位置上共用同一套参数。要让第 8 个位置读到第 11 个位置的信息，靠的是前面的 Attention。
+
 ## 回到机器翻译
 
 图 1 里一共有三处橙色的 Multi-Head Attention。左边的已经算完了，右边的两个又有什么区别？
@@ -144,9 +225,19 @@ $$
 
 于是就有了右下角的 Masked Multi-Head Attention。将当前位置之后的分数在 Softmax **之前**置为负无穷，取指数后就变成了 0。训练时可以把整句话并行计算，实际生成时仍然得一个 token 一个 token 地生成。
 
+$$
+M_{ij}=\begin{cases}0&j\le i\\-\infty&j>i\end{cases}
+$$
+
+$$
+P=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}+M\right)
+$$
+
+所以刚才点 `it`，后面几个位置的权重永远都是 0。假如在 Softmax 之后才直接把它们清零，这一行剩下的数加起来就可能连 1 都不到了。
+
 但是英文原句早就给全了，当然可以看最后的 `tired`。沿着图 1 左侧 Encoder 最上面那根线往右看，会发现它分成了两根箭头，接入了右边中间的 Multi-Head Attention。Key 和 Value 来自英文，Query 来自正在生成的中文一侧。这就是 Cross-Attention。
 
-最后再看图 1 最上面的 Softmax。它和刚才算的 Softmax 完全一样，只不过这次分配概率的对象变成了整个词表里的 token。
+最后再看图 1 最上面的 Softmax。它和刚才算的 Softmax 完全一样，只不过这次分配概率的对象变成了整个词表里的 token。上面小模型给出的最后三个候选项就是从这一步里挑出来的。
 
 ## ACT 里的 T
 

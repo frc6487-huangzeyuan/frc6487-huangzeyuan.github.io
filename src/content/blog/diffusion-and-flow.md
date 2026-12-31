@@ -1,38 +1,21 @@
 ---
-cover: /images/covers/diffusion-and-flow.svg
-coverAlt: 分散的采样点沿不同路径汇聚
+cover: /images/papers/diffusion.png
+coverAlt: Chi et al. 图 2，条件扩散策略对动作序列去噪
 title: "从 Diffusion Policy 到 π₀.₅，机器人怎样选一条路？"
-description: "读懂 Push-T 的三个时间窗口、流匹配的速度场和 π₀.₅ 的跨场景实验，再看 X-VLA 如何让模型适配不同机器人。"
+description: "50 次从左边绕，50 次从右边绕，训练出来的机械臂却正好撞上了杯子。那往动作里加点噪声呢？"
 date: 2026-12-28
 category: "论文笔记"
 tags: ["NAiCT", "Diffusion Policy", "π₀.₅", "X-VLA", "流匹配"]
 ---
-
-桌上的杯子挡住了去路。示范里有人从左绕，有人从右绕。若只看某一时刻的横向位移，一半为 $-8$ cm，一半为 $+8$ cm，用均方误差拟合单个常数会得到 0。两边都能通行，平均路线却可能碰杯子。
-
-这里有两个问题。策略能否表示多条路线？选定一条以后，后续动作能否保持连贯？这也是我把 Diffusion Policy、π₀ 和 π₀.₅ 放在一起读的原因。
-
-<aside class="abstract">
-<strong>原论文摘要 · 中文概述</strong>
-<p><a href="https://arxiv.org/abs/2303.04137">Diffusion Policy · Chi et al. ↗</a>　作者将机器人根据视觉做决策的过程建模为条件扩散。模型从噪声出发，反复修正一段动作，执行其中一部分后再观察环境。这样，同一个场景可以对应多种可行的动作序列。论文在四套基准的十二项任务上评估了这个方法，相对已有方法的平均提升为 46.9%。</p>
-</aside>
-
-## Diffusion Policy 去噪的对象是动作
-
-[Chi et al. 的 Diffusion Policy](https://diffusion-policy.cs.columbia.edu/) 把一段示范动作写成一个矩阵。每一行是一个时刻，每一列是一个动作维度。相机图像和机器人状态提供条件，模型在**动作矩阵**上做去噪。
 
 <figure class="paper-chart">
 <a href="/images/papers/diffusion.png"><img src="/images/papers/diffusion.png" width="1618" height="463" loading="lazy" alt="Diffusion Policy 图 2，从左向右读，图像和状态用作条件，反复去噪的是中间那段动作，点击放大" /></a>
 <figcaption><a href="https://arxiv.org/pdf/2303.04137v5#page=3">Diffusion Policy · Chi et al.，原文图 2</a>　从左向右读，图像和状态用作条件，反复去噪的是中间那段动作。右侧展示了两种网络结构。</figcaption>
 </figure>
 
-训练时，从数据中取一段动作 $A$，采样噪声等级 $k$ 和高斯噪声 $\epsilon$。用标准的噪声预测写法构造带噪样本
+假设我录了 100 条完全成功的示范，结果训练出来的模型一次也没成功，有没有这种可能？
 
-$$
-A_k=\sqrt{\bar{\alpha}_k}\,A+\sqrt{1-\bar{\alpha}_k}\,\epsilon .
-$$
-
-$\bar{\alpha}_k$ 决定保留多少原始信号。网络看到观测、$A_k$ 和 $k$，学习估计 $\epsilon$。推理时只有观测和随机噪声，调度器反复利用网络的估计更新整个动作块。同一观测用不同初始噪声，可能得到不同路线。
+考虑下面这个极端的情况。桌子正中间放了一个杯子，机械臂要从杯子前面移动到后面。50 次从左边绕，50 次从右边绕。运动到杯子旁边时，末端的横坐标分别为 $-8$ cm 和 $8$ cm。
 
 <figure class="paper-chart">
 <strong>同一个起点，绕杯子的两种选择</strong>
@@ -52,18 +35,56 @@ $\bar{\alpha}_k$ 决定保留多少原始信号。网络看到观测、$A_k$ 和
 <figcaption>根据 <a href="https://diffusion-policy.cs.columbia.edu/">Diffusion Policy</a> 的多模式动作分布概念绘制。两条曲线关于虚线对称，逐点平均后就会撞杯。这是教学示意，轨迹没有经过实机采样。</figcaption>
 </figure>
 
-联合生成整段动作，给了模型学习“既然从左边绕，接下来就沿左边走”的机会。它仍可能在下一次规划时换边。要检验这一点，可以把多次试验的轨迹叠起来，再单独检查每条轨迹内部有没有折返。
+假设这时的观测条件相同，只让模型回归一个数 $x$，用 MSE（Mean Squared Error 均方误差）作为损失函数。
 
-## 表 7 里的 2、6、16 分别是什么
+$$
+L(x)=\frac{(x+8)^2+(x-8)^2}{2}=x^2+64
+$$
 
-[原文表 7](https://arxiv.org/pdf/2303.04137#page=17) 列出了 CNN 版策略在不同任务上的设置。注意最后一列和预测长度恰好可能相等，含义却不同。
+显然当 $x=0$ 时损失最小。结果恰好撞上了杯子。
+
+那么换成 ACT 用的 L1 呢？可以自己算一下，$[-8,8]$ 里的任何一个数都能让这项损失最小。这里只考虑了单个数的回归，ACT 还有前面讲的隐变量和整段动作预测。
+
+## Diffusion Policy
+
+提到 Diffusion，第一反应大概是文生图。那 [Chi et al.](https://arxiv.org/abs/2303.04137) 要让机械臂动起来，难道还要先生成一张机械臂运动以后的照片？
+
+看封面图中间那一小段彩色的点。假设双臂一共有 14 个动作维度，一次预测 16 帧。我们完全可以把这 $16\times14$ 个数排成一个矩阵，直接往里面加噪声。
+
+$$
+A_k=\sqrt{\bar\alpha_k}A+\sqrt{1-\bar\alpha_k}\epsilon
+$$
+
+其中 $A$ 是示范动作，$\epsilon$ 是和它同形状的标准高斯噪声。既然噪声是我自己加的，自然知道加了多少。把相机图像和关节状态等观测记为 $O_t$，训练时就可以让网络猜刚才加进去的噪声。
+
+$$
+L=\mathbb E\left[\lVert\epsilon-\epsilon_\theta(A_k,k,O_t)\rVert_2^2\right]
+$$
+
+预测的噪声和实际噪声越接近，由上式反推出来的动作也就越接近示范。
+
+$$
+\hat A=\frac{A_k-\sqrt{1-\bar\alpha_k}\hat\epsilon}{\sqrt{\bar\alpha_k}}
+$$
+
+为什么推理时还要反复去噪？看一下分母就知道了。假设 $\bar\alpha_k=0.01$，噪声估错 0.1，反推出的动作就差了约 0.995。实际采样时由 Scheduler 分步更新整段动作。
+
+这样即使相机拍到的是同一个杯子，两次采样的初始噪声也可以不同。一次从左边绕，一次从右边绕都有可能。至于走到一半重新推理会不会突然换边，那又和一次执行几步有关。
+
+## 2、6、16、16
+
+这是 [Diffusion Policy 原论文表 7](https://arxiv.org/pdf/2303.04137v5#page=17) 中 CNN 版本的一组参数。
 
 | Push-T 条件 | 观测步数 | 执行步数 | 预测窗口 | 推理去噪轮数 |
 | --- | ---: | ---: | ---: | ---: |
 | 仿真 | 2 | 8 | 16 | 100 |
 | 实物 | 2 | 6 | 16 | 16 |
 
-拿实物行举例。假设当前是第 20 帧，观测是第 19、20 帧。按 [LeRobot 的窗口切片](https://github.com/liyiteng/lerobot_alohamini/blob/ab4462b713aeb24d0473f1ec6c8812290ab19510/src/lerobot/policies/diffusion/modeling_diffusion.py#L307-L331)，预测窗口按第 19 帧开始对齐，从下标 1 取出第 20 至 25 帧的六个动作。到第 26 帧，再用新观测规划。
+这里居然有两个 16。一个是动作序列里有 16 帧，另一个是把这整段动作去噪 16 轮。把去噪轮数改成 100，输出照样只有 16 帧。
+
+再看实物实验。假设我现在拿到第 19、20 帧图像，模型输出从第 19 帧开始对齐的 16 帧动作。要连续执行 6 帧，直接取前 6 个吗？
+
+第一个动作是给第 19 帧的，现在已经是第 20 帧了。[LeRobot 里](https://github.com/liyiteng/lerobot_alohamini/blob/ab4462b713aeb24d0473f1ec6c8812290ab19510/src/lerobot/policies/diffusion/modeling_diffusion.py#L307-L331) 实际取的这一段可以简化成下面几行。
 
 ```python
 def executable_slice(window, obs_steps, action_steps):
@@ -78,48 +99,48 @@ print(executable_slice(list(range(19, 35)), 2, 6))
 # [20, 21, 22, 23, 24, 25]
 ```
 
-由此能直接算出约束 $T_a\le T_p-T_o+1$。预测 16 步、观察 2 步时，最多可以从当前时刻取 15 步。论文图 5 讨论的是执行段的取舍。执行太短可能反复改变选择，太长则来不及响应物体移动。上述数字只描述作者的实验设置。
+如果写成一般形式，从第 $T_o-1$ 个下标开始，总共还能取 $T_p-T_o+1$ 个动作。于是
 
-[在专栏里写出这个切片，并试试窗口不足的情况 →](/naict/#exercise-window)
+$$
+T_a\le T_p-T_o+1
+$$
 
-## π₀ 学的是哪个方向
+所以预测 16 帧，哪怕推理完全不花时间，这个例子里从当前时刻开始也最多只能执行 15 帧。[自己改一下切片试试。](/naict/#exercise-window)
 
-[π₀ 原论文](https://arxiv.org/abs/2410.24164) 把视觉语言主干与动作专家结合。用流匹配理解动作专家，可以先看一条连接噪声 $\epsilon$ 与示范动作 $A$ 的直线。下面把时间定义成从噪声走向动作。
+## π₀ 和 Flow Matching
 
 <figure class="paper-chart">
 <a href="/images/papers/pi0.png"><img src="/images/papers/pi0.png" width="1684" height="498" loading="lazy" alt="π₀ 图 3，跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息，点击放大" /></a>
 <figcaption><a href="https://arxiv.org/pdf/2410.24164v4#page=4">π₀ · Black et al.，原文图 3</a>　跟着右上角的动作块往下看，动作专家接收带噪动作，也能读到左边的图像和语言信息。</figcaption>
 </figure>
 
+[π₀](https://arxiv.org/abs/2410.24164) 左边的 VLM（Vision Language Model）负责处理图像、语言等输入，右边的 Action Expert 生成动作。这里又出现了一个新的概念，Flow Matching。
+
+还是从一个数开始。随机采样得到 $-2$，希望最后得到 6。把这两个点连起来，规定从噪声走到动作所用的时间为 1。
+
 $$
-x_s=(1-s)\epsilon+sA,\qquad 0\le s\le1.
+x_s=(1-s)\epsilon+sA,\quad 0\le s\le1
 $$
 
-这条训练样本路径的速度是 $A-\epsilon$。举个一维例子，若起点为 $-2$，终点为 6，走到四分之一时 $x_{0.25}=0$，目标速度为 8。训练时模型要根据中间点、时间和当前观测估计方向。真正推理时终点未知，需要反复估计速度并逐步积分，也不保证走直线。
+$$
+\frac{\mathrm d x_s}{\mathrm d s}=A-\epsilon
+$$
 
-这里的 $s$ 是生成过程内部的时间。一段动作生成完毕后，机器人还要按控制周期执行。把积分步数从 10 改成 5，改变的是求解过程，动作序列没有因此缩短一半。不同实现也可以反向编号时间，读代码时要连同更新步长的正负一起看。
+<div class="flow-lab"></div>
 
-## π₀.₅ 如何区分选错和抓空
+当 $s=0.25$ 时，位置恰好是 0，速度是 8。那么模型只要学会输出 8 就行了？
 
-<aside class="abstract">
-<strong>原论文摘要 · 中文概述</strong>
-<p><a href="https://arxiv.org/abs/2504.16054">π₀.₅ · Physical Intelligence ↗</a>　如果换一间从未见过的厨房，机器人还能收拾餐具吗？团队把多种机器人的操作记录、网络视觉语言数据和高层任务标注一起用于训练。模型既学习判断下一件该做的事，也学习具体的动作。作者在陌生住宅中展示了整理厨房和卧室等需要连续完成多个步骤的任务。</p>
-</aside>
+假设另一次采样起点为 2，终点为 $-6$。在同一时刻居然也经过 0，速度却是 $-8$。给定某个中间点，经过它的训练路径可能有很多条。所以训练时还得把观测等条件一起给模型。用平方误差拟合速度，学到的是给定这些条件的平均速度场。
 
-<figure class="paper-chart">
-<a href="/images/papers/pi05.png"><img src="/images/papers/pi05.png" width="1684" height="689" loading="lazy" alt="π₀.₅ 图 3，右半边把高层任务预测和连续动作分开了，点击放大" /></a>
-<figcaption><a href="https://arxiv.org/pdf/2504.16054v1#page=4">π₀.₅ · Physical Intelligence，原文图 3</a>　右半边把高层任务预测和连续动作分开了。选错要收拾的物品和伸手没夹住，可以沿这两条线分别排查。</figcaption>
-</figure>
+$$
+x_{s+\Delta s}\approx x_s+v_\theta(x_s,s,O_t)\Delta s
+$$
 
-[π₀.₅ 论文图 4](https://arxiv.org/html/2504.16054v1) 展示了多类训练来源。除了机器人动作，还有高层子任务标注和视觉语言数据。论文的预训练阶段用离散动作 token 学习，后训练阶段引入流匹配动作专家。高层语义能表达“拿起枕头”，连续动作则负责把机械臂移动到合适的位置。
+推理时并不知道终点，走一步就重新算一次速度。训练样本连的是直线，最后积分出来的轨迹未必是直线。还有一点，这里的 $s$ 和机械臂运动了多少秒毫无关系。积分 10 次和 5 次都可以生成同样长度的动作块。读代码时还要看清时间是从 0 到 1 还是从 1 到 0。
 
-[图 8 的对照](https://arxiv.org/pdf/2504.16054) 很值得细看。作者改变训练地点的数量，在没见过的测试住宅中评估收餐具、整理抽屉、收衣物和铺床。用 104 个训练地点及完整联合训练方案的模型，在这四项任务上的整体表现接近一个训练中接触过测试住宅的对照模型。移除其他联合训练任务后，表现明显下降。
+## π₀.₅ 到底听没听懂指令？
 
-这组结果能支持“训练环境多样性和训练任务组合都重要”。它不能保证把任意检查点放到一台新机械臂上就能工作。[本专栏对照的 pi05 处理器](https://github.com/liyiteng/lerobot_alohamini/blob/ab4462b713aeb24d0473f1ec6c8812290ab19510/src/lerobot/policies/pi05/processor_pi05.py#L51-L86)会将任务描述与分箱后的状态组合。部署一个低层动作模型，不等于同时部署了论文中所有高层规划能力。
-
-### 一个可复用的四格测试
-
-把两个同形状的杯子摆在左右两侧。每轮重置场景，交叉改变指令与位置。
+在桌子左边放一个红杯子，右边放一个蓝杯子。让机械臂拿红杯子，成功了 10 次。能证明它认识红色吗？
 
 | 布局 | 指令 | 应选位置 |
 | --- | --- | --- |
@@ -128,19 +149,34 @@ $$
 | 蓝左红右 | 拿红杯 | 右 |
 | 蓝左红右 | 拿蓝杯 | 左 |
 
-每格重复相同次数，并随机化测试顺序。分别记录选对目标的次数、选对后抓稳的次数、最终放对的次数。一台始终抓左边的机器人，在平衡的四格测试中也能选对一半。只测第一格就无法发现这种位置偏好。这是一份测试设计，没有填入未经实测的成绩。
+如果它每次都往左抓，第一行成功率就是 100%。四种情况打乱顺序，每种做相同次数，它照样能选对一半。还得把选对、夹稳、放到指定位置分开记录。
 
-## X-VLA 把机器人差异放在哪里
+$$
+P(\text{完成})=P(\text{选对})P(\text{夹稳}\mid\text{选对})P(\text{放对}\mid\text{选对且夹稳})
+$$
 
-[X-VLA 原论文表 1](https://arxiv.org/html/2510.10274v1) 给出一条逐步增加改动的对照路径。模型通过可学习的软提示向量，编码不同机器人或数据域的特征。自然语言提供任务目标，软提示则帮助共享模型适应具体的机器人。
+<figure class="paper-chart">
+<a href="/images/papers/pi05.png"><img src="/images/papers/pi05.png" width="1684" height="689" loading="lazy" alt="π₀.₅ 图 3，右半边把高层任务预测和连续动作分开了，点击放大" /></a>
+<figcaption><a href="https://arxiv.org/pdf/2504.16054v1#page=4">π₀.₅ · Physical Intelligence，原文图 3</a>　右半边把高层任务预测和连续动作分开了。选错要收拾的物品和伸手没夹住，可以沿这两条线分别排查。</figcaption>
+</figure>
+
+[π₀.₅ 原论文](https://arxiv.org/html/2504.16054v1) 里给机器人的任务复杂得多。收餐具、整理抽屉、收衣物、铺床，甚至测试的时候连房子都换了。以铺床为例，「拿起枕头」可以作为一个高层子任务，至于每一个关节要转多少则交给连续动作模型。
+
+预训练时作者用了离散动作 token，后训练再引入流匹配动作专家。图 8 中，用 104 个地点的数据并结合其他任务训练，在这四项任务上的整体表现已经接近训练时见过测试住宅的对照组。去掉其他联合训练任务，成绩又明显下降了。
+
+再去看 [AlohaMini 里的 pi05 processor](https://github.com/liyiteng/lerobot_alohamini/blob/ab4462b713aeb24d0473f1ec6c8812290ab19510/src/lerobot/policies/pi05/processor_pi05.py#L51-L86)，它会把分箱后的状态和任务描述组合起来。只加载低层动作模型，论文里负责拆解家务的高层策略可不会自动一起跑起来。
+
+## X-VLA
 
 <figure class="paper-chart">
 <a href="/images/papers/x-vla.png"><img src="/images/papers/x-vla.png" width="1606" height="434" loading="lazy" alt="X-VLA 图 2，比较四种接入不同机器人的做法，点击放大" /></a>
 <figcaption><a href="https://arxiv.org/pdf/2510.10274v1#page=4">X-VLA · Zheng et al.，原文图 2</a>　比较四种接入不同机器人的做法。最右侧的软提示和观测一起进入模型。</figcaption>
 </figure>
 
-以 Simpler-WidowX 的适配成功率为例，表中加入软提示之前一行为 64.6%，加入后为 73.8%，相差 9.2 个百分点。后面还有扩大模型和两阶段适配等变化，不能把最后一行的全部提升归给软提示。
+假设我把同一条「拿红杯子」的指令分别发给两台机器人。一台是单臂，一台是双臂，连动作维度都不一样，怎么共用一个模型？
 
-回到双臂数据，先核对左腕图片是否真的来自左腕、动作向量是关节角还是末端位姿、左右臂的列顺序是否一致。模型再大也不能替数据采集者定义字段的物理含义。
+[X-VLA](https://arxiv.org/html/2510.10274v1) 引入了 Soft Prompt。这里的 Prompt 是训练出来的一组向量，用来表示机器人或数据域的差异。表 1 里 Simpler-WidowX 的适配成功率从 64.6% 到了 73.8%，相差 9.2 个百分点。再往下几行还改了模型规模和适配过程，当然不能把后面的增量也全算给 Soft Prompt。
 
-[回到模型对比](/naict/#models) · [试一试推理延迟](/naict/#rtc) · [阅读手部重建与跨本体迁移笔记](/blog/hand-to-robot/)
+不过在双臂上我会先做一个更简单的实验。只动左臂，看看录像里哪一路相机在动，数据集里又是哪几列在变。假如左腕相机和右腕相机接反了，问题在采集数据的时候就已经出现了。
+
+[模型对比](/naict/#models) · [推理延迟](/naict/#rtc) · [从人手到机械臂](/blog/hand-to-robot/)

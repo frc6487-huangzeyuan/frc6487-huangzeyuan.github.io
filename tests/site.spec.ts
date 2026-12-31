@@ -145,7 +145,8 @@ test('博客分页、跨页筛选、目录、公式、高亮与前后文', async
   await page.locator('.archive-link').last().click();
   await expect(page.locator('h1')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
   await expect(page.locator('.prose table')).toBeVisible();
-  await expect(page.locator('.prose .katex-display')).toBeVisible();
+  await expect(page.locator('.prose .katex-display')).toHaveCount(5);
+  for (const equation of await page.locator('.prose .katex-display').all()) await expect(equation).toBeVisible();
   await page.locator('.prose a').last().click();
   await expect(page.locator('h1')).toContainText('夹爪');
 });

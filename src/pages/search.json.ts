@@ -60,15 +60,13 @@ export const GET: APIRoute = async () => {
       content: [a.category, ...(a.tech ?? [])].join(' '),
     })),
     ...toolGroups.flatMap((g) =>
-      g.tools
-        .filter((t) => !t.standalone)
-        .map((t) => ({
-          title: t.name,
-          type: '工具',
-          url: url(t.path),
-          description: t.description,
-          content: g.name,
-        })),
+      g.tools.map((t) => ({
+        title: t.name,
+        type: '工具',
+        url: url(t.path),
+        description: t.description,
+        content: g.name,
+      })),
     ),
     ...policies.map((policy) => ({
       title: policy.name + ' · NAiCT',

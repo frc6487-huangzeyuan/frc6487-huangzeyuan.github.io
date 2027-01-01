@@ -123,7 +123,8 @@ test('算法练习可通过，编辑器提供语法高亮且可正常输入', as
 test('赛后复盘、零基础课程顺序和配套 Python 示例', async ({ page }) => {
   await page.goto('naict/');
   await page.getByText('全国一等奖复盘', { exact: false }).click();
-  await expect(page.locator('.prose')).toContainText('10/20');
+  await expect(page.locator('.prose')).toContainText('祝大家比赛顺利！');
+  await expect(page.locator('.prose img')).toHaveCount(2);
   await page.locator('.prose a[href$="/naict/start/"]').click();
   await expect(page.locator('.lesson')).toHaveCount(4);
   await expect(page.locator('#practice li a')).toHaveCount(10);

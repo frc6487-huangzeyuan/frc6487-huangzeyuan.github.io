@@ -4,7 +4,6 @@
 
 - **读文章**　`/blog/` 支持分类、标签、目录、代码高亮、KaTeX 公式、前后篇和[按年归档](src/pages/blog/archive.astro)。RSS 地址为 `/rss.xml`。
 - **看作品**　`/projects/` 从配置生成分类、详情、图片和外部链接。首页展示标记为精选的作品。
-- **用应用**　`/apps/` 展示原生 HTML 应用。可直接进入轨迹编辑器、策略执行模拟器和网格寻路实验，每个应用使用自己的资源。
 - **做实验**　`/tools/` 按四个方向组织工具。Three.js 机械臂可调姿态，ECharts 运动曲线支持 CSV 导出，旋转转换器可复制四元数和矩阵。
 - **了解作者**　`/about/` 展示介绍、技术方向、技术栈和可编辑履历。教育和竞赛信息未填时隐藏对应栏目，邮箱留空就隐藏邮件入口。
 
@@ -50,7 +49,7 @@ npm ci
 npm run dev
 ```
 
-打开终端给出的地址，默认是 `http://localhost:4321/`。可直接访问 `/apps/trajectory/` 检查独立应用。开发环境使用静态清单搜索，查看完整的 Pagefind 结果请运行生产预览。
+打开终端给出的地址，默认是 `http://localhost:4321/`。开发环境使用静态清单搜索，查看完整的 Pagefind 结果请运行生产预览。
 
 ```bash
 npm run check
@@ -75,10 +74,6 @@ personal-site/
 ├── package-lock.json
 ├── playwright.config.ts
 ├── public/
-│   ├── apps/                      独立网页，整目录原样发布
-│   │   ├── trajectory/            轨迹编辑器，含 HTML、CSS、JS、图标
-│   │   ├── policy-sim/            动作队列与延迟实验
-│   │   └── pathfinding/           A* 和 Dijkstra 对比
 │   ├── images/                    项目图与文章封面
 │   ├── favicon.svg
 │   └── naict/                     Python 运行时、许可证、公式速查 PDF
@@ -112,10 +107,10 @@ personal-site/
 
 [站点配置](src/data/site.ts) 中默认账号为 `frc6487-huangzeyuan`。可选以下两种方式。示例中的网址是启用 Pages 并成功部署后的目标地址。
 
-| 用途 | GitHub 仓库名 | 站点根路径 | 轨迹编辑器地址 |
+| 用途 | GitHub 仓库名 | 站点根路径 | 工具页地址 |
 | --- | --- | --- | --- |
-| 个人主站 | `frc6487-huangzeyuan.github.io` | `/` | `https://frc6487-huangzeyuan.github.io/apps/trajectory/` |
-| 普通项目 | 例如 `Robot-Lab` | `/Robot-Lab/` | `https://frc6487-huangzeyuan.github.io/Robot-Lab/apps/trajectory/` |
+| 个人主站 | `frc6487-huangzeyuan.github.io` | `/` | `https://frc6487-huangzeyuan.github.io/tools/` |
+| 普通项目 | 例如 `Robot-Lab` | `/Robot-Lab/` | `https://frc6487-huangzeyuan.github.io/Robot-Lab/tools/` |
 
 创建一个空的公开仓库，即可使用 GitHub Free 的 Pages 功能。仓库根目录应直接包含 `package.json`、`src/`、`public/` 和 `.github/`。从 ZIP 解压后，进入 `personal-site/` 再操作，注意保留以点开头的文件和目录。
 
@@ -135,7 +130,7 @@ git push -u origin main
 
 [部署工作流](.github/workflows/deploy.yml) 在每次推送 `main` 后安装锁定依赖，执行类型检查和单元测试，生成站点与 Pagefind 索引，核对链接和应用文件，然后上传 `dist/` 并发布。无需提交 `dist/` 或 `node_modules/`。
 
-在 **Actions → Deploy portfolio to GitHub Pages** 查看进度。部署成功后进入 `deploy` 任务的环境链接，打开首页、文章和 `apps/trajectory/`，再尝试一次搜索。也可用 **Run workflow** 重新发布。
+在 **Actions → Deploy portfolio to GitHub Pages** 查看进度。部署成功后进入 `deploy` 任务的环境链接，打开首页、文章和 `tools/`，再尝试一次搜索。也可用 **Run workflow** 重新发布。
 
 ### 3. 路径是如何确定的
 
@@ -164,7 +159,7 @@ Astro 组件和客户端脚本使用 [`url()`](src/utils/paths.ts) 生成站内�
 - [site.ts](src/data/site.ts) 控制 GitHub 用户名、管理员数字 ID 和主站导航。更换账号时请复核项目中引用该账号的仓库地址、[字母标志](src/components/Logo.astro)、[站点图标](public/favicon.svg) 和[分享图生成器](src/pages/images/social.png.ts)。
 - [global.css](src/styles/global.css) 中 `:root` 为深色基础变量，`:root[data-theme='light']` 为浅色。调整 `--bg`、`--surface`、`--text`、`--accent`、`--blue`、`--violet` 控制配色，`--max-width`、`--gutter`、`--radius` 控制宽度、留白和圆角。`@font-face` 和 `@theme` 引入本地 Inter 与 JetBrains Mono，中文使用系统字体。
 - 主题选择保存在浏览器 `localStorage` 的 `site-theme`。首次加载主题由 [Site.astro](src/layouts/Site.astro) 设置，按钮与移动菜单由 [site.ts](src/scripts/site.ts) 控制。调整主背景时，可同步修改布局、主题脚本的 `theme-color`、分享图和 [landscape.ts](src/scripts/landscape.ts) 中的点云颜色。
-- 主站样式只在主站页面加载。三个独立应用的样式分别在自己的 `style.css`，可独立调整。机械臂按简化几何模型计算，无碰撞检测或实际机构约束。没有 WebGL 2 时可使用二维投影。
+- 主站样式只在主站页面加载。机械臂按简化几何模型计算，无碰撞检测或实际机构约束。没有 WebGL 2 时可使用二维投影。
 
 ## 搜索、测试与排查
 
@@ -189,7 +184,7 @@ npm test
 
 ### 常见问题
 
-- **Pages 首页或资源返回 404**　检查 Source 是否为 GitHub Actions，查看最近一次工作流是否成功，并确认打开的是个人主站地址还是带仓库名的地址。手动发布 `dist/` 时必须先按目标地址构建并保留 `_astro/`、`pagefind/`、`apps/` 等目录。
+- **Pages 首页或资源返回 404**　检查 Source 是否为 GitHub Actions，查看最近一次工作流是否成功，并确认打开的是个人主站地址还是带仓库名的地址。手动发布 `dist/` 时必须先按目标地址构建并保留 `_astro/`、`pagefind/` 等目录。
 - **新应用只能打开 HTML，样式或数据缺失**　检查文件名大小写、末尾 `/` 和相对路径。`/style.css` 会指向域名根目录，应用内应优先写 `./style.css`。动态 `fetch` 或第三方接口仍要在浏览器中实际验证。
 - **文章未出现**　检查文件位于 `src/content/blog/`，扩展名为 `.md` 或 `.mdx`，文件名未以下划线开头，`draft` 为 `false` 且必填字段完整。日期用于排序，草稿由 `draft` 显式控制。
 - **搜索没有更新**　使用 `npm run build` 重新生成完整索引，并用 `npm run preview` 检查。只运行 `astro build` 会跳过项目的搜索构建步骤。
@@ -205,7 +200,7 @@ description: "从距离和时间差出发，计算一段运动的平均速度。
 date: 2026-12-27
 category: "机器人"
 tags: ["运动学", "数值计算"]
-cover: "images/trajectory.webp"
+cover: "images/arm-lab.webp"
 coverAlt: "标有控制点的轨迹曲线"
 draft: false
 ---
@@ -229,7 +224,7 @@ const averageVelocity = (x2 - x1) / (t2 - t1);
 - `tags`、`cover` 和 `coverAlt` 可选。自备图片可放在 `public/images/`，推荐约 16∶9 的 WebP。
 - `draft: true` 的文章不生成页面，也不进入订阅或搜索。公开仓库的 Markdown 源文件仍然公开。
 - 标题使用二级和三级标题，构建时自动生成目录。主站按发布日期从新到旧排序，首页取最近三篇。
-- Markdown 中 `[文字](/tools/arm/)`、`![说明](/images/arm-lab.webp)` 这样的站内链接会自动加上部署前缀。MDX 中的 JSX 属性可用 `import { url as siteUrl } from '@/utils/paths'`，再写 `<a href={siteUrl('/apps/pathfinding/')}>寻路实验</a>`。可参考[现有 MDX 文章](src/content/blog/hand-to-robot.mdx)。
+- Markdown 中 `[文字](/tools/arm/)`、`![说明](/images/arm-lab.webp)` 这样的站内链接会自动加上部署前缀。MDX 中的 JSX 属性可用 `import { url as siteUrl } from '@/utils/paths'`，再写 `<a href={siteUrl('/tools/arm/')}>机械臂实验</a>`。可参考[现有 MDX 文章](src/content/blog/hand-to-robot.mdx)。
 
 ## 上传和注册独立 HTML 应用
 
@@ -237,7 +232,7 @@ const averageVelocity = (x2 - x1) / (t2 - t1);
 
 ### 1. 放入完整文件夹
 
-下面以多级目录为例。入口也可以是 `public/apps/visualizer/index.html`。`public/apps/index.html` 留给主站的应用列表，避免路由冲突。
+下面以多级目录为例。入口也可以是 `public/apps/visualizer/index.html`。`public/apps/index.html` 目前没有对应的列表页。
 
 ```text
 public/apps/lab/visualizer/
@@ -256,10 +251,10 @@ public/apps/lab/visualizer/
 <link rel="icon" href="./assets/icon.svg">
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./script.js"></script>
-<a href="../../">返回应用列表</a>
+<a href="../../../">返回首页</a>
 ```
 
-在该示例的 `script.js` 中可使用 `fetch('./assets/data.json')`。CSS 内的 `url()` 相对于 CSS 文件，ES 模块导入相对于当前模块。多层脚本也可以使用 `new URL('../assets/data.json', import.meta.url)` 指向上级目录中的数据。顶层应用如 `apps/trajectory/` 返回列表只需 `../`。
+在该示例的 `script.js` 中可使用 `fetch('./assets/data.json')`。CSS 内的 `url()` 相对于 CSS 文件，ES 模块导入相对于当前模块。多层脚本也可以使用 `new URL('../assets/data.json', import.meta.url)` 指向上级目录中的数据。顶层应用如 `tools/` 返回列表只需 `../`。
 
 ### 2. 添加一条应用记录
 
@@ -279,8 +274,7 @@ public/apps/lab/visualizer/
 
 - `path` 从 `apps/` 开始，指向目录时保留末尾的 `/` 并使用 `index.html`。只有一个 HTML 文件时也能使用 `apps/notes.html`。
 - 预览图可放在应用内部，也可引用 `images/xxx.webp`。`tech` 可省略。应用名、简介、分类与更新时间都来自注册表。
-- 分类和应用列表会自动更新。构建会将注册地址写入站点地图。没有 Pagefind 标记的原生页面会凭注册信息进入搜索。需要索引正文时，可参考[轨迹编辑器](public/apps/trajectory/index.html)，给正文容器加 `data-pagefind-body` 并为标题加 `data-pagefind-meta="title"`。
-- 可选地在 [src/data/tools.ts](src/data/tools.ts) 的相应工具数组加入 `...appTools('apps/lab/visualizer/')`，让同一应用也出现在 `/tools/`。单纯发布应用无需修改工具页。
+- 当前不提供应用列表页。构建会将注册地址写入站点地图。没有 Pagefind 标记的原生页面会凭注册信息进入搜索。需要索引正文时，在内容容器加 `data-pagefind-body`。
 
 ### 3. 检查并推送
 
@@ -292,7 +286,7 @@ git commit -m "Add signal visualizer"
 git push origin main
 ```
 
-首次使用可运行 `npm run dev`，在 `/apps/` 找到新入口，确认 CSS、脚本和数据都能加载。示例中本地检查可按需执行，推送会自动触发构建。变更 `public/images/` 或工具配置时记得一起提交。
+首次使用可运行 `npm run dev`，直接访问新应用路径，确认 CSS、脚本和数据都能加载。示例中本地检查可按需执行，推送会自动触发构建。变更 `public/images/` 或工具配置时记得一起提交。
 
 **发布范围**　`public/` 中的文件都可能被直接访问，未注册的应用也一样。脚本与主站共享同一来源的浏览器存储。只发布可信的前端代码，不在其中放私钥、访问令牌或个人隐私数据。建议给应用自己的存储键加目录名前缀。GitHub Pages 不执行服务端程序。
 

@@ -39,8 +39,8 @@ test('移动导航键盘操作、返回焦点与路由', async ({ page }) => {
   await expect(page.locator('#menu-toggle')).toBeFocused();
   await expect(page.locator('#main-nav')).toBeHidden();
   await page.locator('#menu-toggle').click();
-  await page.locator('#main-nav').getByText('应用').click();
-  await expect(page.locator('h1')).toHaveText('独立应用');
+  await page.locator('#main-nav').getByText('工具').click();
+  await expect(page.locator('h1')).toHaveText('交互工具');
   await page.locator('#menu-toggle').click();
   await page.locator('#main-nav').getByText('关于').click();
   await expect(page.getByRole('heading', { name: '技术兴趣' })).toBeVisible();
@@ -63,13 +63,8 @@ test('Pagefind 使用构建索引搜索中文和代码，键盘进入目标页�
   await expect(link).toHaveAttribute('href', root + 'blog/act-timing/');
   expect(requests.some((s) => s.includes('/pagefind/pagefind.js'))).toBeTruthy();
   expect(requests.some((s) => s.includes('search.json'))).toBeFalsy();
-  await page.fill('#search-input', '轨迹编辑器');
-  await expect(page.locator('#search-results a').first()).toHaveAttribute(
-    'href',
-    root + 'apps/trajectory/',
-  );
-  await page.fill('#search-input', 'Catmull');
-  await expect(page.locator('#search-results')).toContainText('轨迹');
+  await page.fill('#search-input', '运动曲线分析');
+  await expect(page.locator('#search-results a').first()).toHaveAttribute('href', root + 'tools/motion/');
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#search-results a').first()).toBeFocused();
   await page.keyboard.press('Escape');
@@ -89,10 +84,10 @@ test('搜索资源不可达时使用静态清单', async ({ page }) => {
   );
   await page.goto('./');
   await page.locator('[data-search-open]').click();
-  await page.fill('#search-input', '网格寻路');
-  await expect(page.locator('#search-results')).toContainText('网格寻路实验');
-  await page.locator('#search-results a').filter({ hasText: '网格寻路实验' }).first().click();
-  await expect(page.locator('#map')).toBeVisible();
+  await page.fill('#search-input', '运动曲线分析');
+  await expect(page.locator('#search-results')).toContainText('运动曲线分析');
+  await page.locator('#search-results a').filter({ hasText: '运动曲线分析' }).first().click();
+  await expect(page.locator('#chart svg')).toBeVisible();
 });
 
 test('文章列表、标签筛选、目录、公式、高亮与前后文', async ({ page, context }) => {
@@ -153,7 +148,8 @@ test('手机文章入口、旧第二页链接与筛选返回', async ({ page }) 
   await page.setViewportSize({ width: 375, height: 780 });
   await page.goto('./');
   await page.locator('.latest article').first().locator('h3 a').click();
-  await expect(page.locator('h1')).toContainText('国一复盘');
+  await expect(page).toHaveURL(root + 'blog/naict-2026-review/');
+  await expect(page.locator('h1')).toContainText('复盘');
   await page.locator('.mobile-posts').click();
   await expect(page).toHaveURL(root + 'blog/');
   const pager = page.locator('nav.pagination');
@@ -228,20 +224,17 @@ test('教程分页、部分筛选与章节跳转', async ({ page }) => {
   expect(duplicate.status()).toBe(404);
 });
 
-test('项目筛选与独立应用原生导航', async ({ page }) => {
+test('移除应用和项目副本，保留后台入口及 NAiCT 专栏', async ({ page }) => {
+  for (const path of ['apps/', 'apps/trajectory/', 'apps/pathfinding/', 'apps/policy-sim/', 'projects/trajectory/', 'projects/pathfinding/']) {
+    expect((await page.request.get(path)).status()).toBe(404);
+  }
   await page.goto('projects/');
-  await page.getByRole('button', { name: '自主系统' }).click();
-  await expect(page.locator('[data-item]:visible')).toHaveCount(1);
-  await page.locator('.project:visible').click();
-  await expect(page.locator('h1')).toContainText('Trajectory');
-  await page.getByText('运行演示').click();
-  expect(new URL(page.url()).pathname).toBe(root + 'apps/trajectory/');
-  await expect(page.locator('iframe')).toHaveCount(0);
-  await page.locator('header a').click();
+  await expect(page.locator('a[href*="/apps/"]')).toHaveCount(0);
+  await expect(page.locator('footer .manage')).toHaveAttribute('href', root + 'admin/');
   await page.getByRole('button', { name: '人工智能' }).click();
-  await expect(page.locator('.app:visible')).toHaveCount(2);
-  await page.locator('.app:visible').filter({ hasText: '网格寻路实验' }).click();
-  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('[data-item]:visible')).toHaveCount(1);
+  await page.locator('.launch:visible').click();
+  await expect(page).toHaveURL(root + 'naict/');
 });
 
 test('404 响应和恢复入口', async ({ page }) => {
@@ -267,7 +260,7 @@ test('资源失效不会遮挡项目入口', async ({ page }) => {
 
 test.describe('静态阅读', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
-  test('不启用脚本时也能在手机阅读文章和访问应用列表', async ({ page }) => {
+  test('不启用脚本时也能在手机阅读文章和访问工具列表', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('#main-nav')).toBeVisible();
     await expect(page.locator('.search-trigger')).toBeHidden();
@@ -276,8 +269,8 @@ test.describe('静态阅读', () => {
     await expect(page.locator('article:visible')).toHaveCount(8);
     await page.locator('article:visible h2 a').first().click();
     await expect(page.locator('.prose')).toBeVisible();
-    await page.locator('#main-nav').getByText('应用').click();
-    await expect(page.locator('.app').first()).toBeVisible();
+    await page.locator('#main-nav').getByText('工具').click();
+    await expect(page.locator('.tools a').first()).toBeVisible();
   });
 });
 
@@ -313,7 +306,7 @@ test('手机直达章节、按小节续读，检查表独立保存和重置', as
   await expect(page.locator('#guide-resume')).toContainText('开始阅读');
 });
 
-test('搜索优先命中小节，项目列表可直接使用应用', async ({ page }) => {
+test('搜索优先命中小节，项目列表可直接使用工具', async ({ page }) => {
   await page.goto('./');
   await page.keyboard.press('Control+k');
   await page.locator('#search-input').fill('赛场训练策略');
@@ -325,8 +318,8 @@ test('搜索优先命中小节，项目列表可直接使用应用', async ({ pa
   await page.goto('projects/');
   await page.getByRole('button', { name: '机器人', exact: true }).click();
   await expect(page.getByText('FRC Robot Dashboard', { exact: false }).first()).toBeVisible();
-  await page.getByRole('link', { name: '直接运行 · 轨迹编辑器' }).click();
-  await expect(page).toHaveURL(root + 'apps/trajectory/');
+  await page.getByRole('link', { name: '直接运行 · 机械臂运动学' }).click();
+  await expect(page).toHaveURL(root + 'tools/arm/');
 });
 
 test('Attention 原图、Softmax 平移与 Query 交换', async ({ page }) => {

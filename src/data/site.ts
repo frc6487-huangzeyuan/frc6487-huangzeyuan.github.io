@@ -10,7 +10,6 @@ export const navigation = [
   { label: '文章', path: '/blog/' },
   { label: 'NAiCT', path: '/naict/' },
   { label: '项目', path: '/projects/' },
-  { label: '应用', path: '/apps/' },
   { label: '工具', path: '/tools/' },
   { label: '关于', path: '/about/' },
 ];

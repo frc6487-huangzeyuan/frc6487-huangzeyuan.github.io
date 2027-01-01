@@ -1,17 +1,7 @@
-import { apps } from './apps';
-
 interface Tool {
   name: string;
   description: string;
   path: string;
-  standalone?: boolean;
-}
-
-// 在应用注册表删除或调整条目时，同步更新工具入口。
-function appTools(...paths: string[]): Tool[] {
-  return apps
-    .filter((entry) => paths.includes(entry.path))
-    .map((entry) => ({ ...entry, standalone: true }));
 }
 
 export const toolGroups: { name: string; label: string; tools: Tool[] }[] = [
@@ -20,7 +10,6 @@ export const toolGroups: { name: string; label: string; tools: Tool[] }[] = [
     label: 'Robotics Tools',
     tools: [
       { name: '三维机械臂', description: '调整关节角，查看末端空间位置。', path: '/tools/arm/' },
-      ...appTools('apps/trajectory/'),
     ],
   },
   {
@@ -33,11 +22,6 @@ export const toolGroups: { name: string; label: string; tools: Tool[] }[] = [
         path: '/tools/motion/',
       },
     ],
-  },
-  {
-    name: 'AI 实验',
-    label: 'AI Experiments',
-    tools: appTools('apps/policy-sim/', 'apps/pathfinding/'),
   },
   {
     name: '工程工具',

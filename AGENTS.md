@@ -9,10 +9,11 @@
 - 默认浅色由 Site.astro 在首屏设置，保留 site-theme 偏好。顶栏和点云读取 global.css 的 --bg。论文摘要用中文概述并链接原文，重绘图标明来源和评估口径。
 - 2026-12-28 用户要求删除模板示例文章与“示例文章”标记：博客现只保留 3 篇 NAiCT 论文笔记，`example` 字段已从 schema/组件/RSS 移除，不要再加回。
 - NAiCT 备赛教程在 `src/content/guide/`（collection `guide`，字段 title/description/order/part/tags/duration/updated/draft），页面 `src/pages/naict/guide/index.astro` 与 `[...id].astro`，工具 `src/utils/guide.ts`。教程是操作讲义，与 #models/#inference/#papers 互补；章节中只用占位符，不写培训资料里的账号、密码、主机地址和真实姓名。第 02 章保留公开课程仓库地址 `git clone https://gitee.com/kuaweishuren/lerobot_alohamini`（公开仓库，无需替换）；其余 9 章不得出现真实密码、租户名、192.168.x.x、真实人名或“示例文章”字样。
-- 策略执行模拟器是独立应用 `public/apps/policy-sim/`（index.html/style.css/script.js，无依赖），已注册到 `src/data/apps.ts` 与 `src/data/tools.ts`。
+- 首页、项目列表及搜索均不再展示独立应用。已移除轨迹编辑器、策略执行模拟器和网格寻路实验及应用列表。保留 /admin/ 内容管理、/tools/ 工具、NAiCT 内嵌实验与 Python 题。
 - 作品集里的 TVC Studio、FRC Robot Dashboard、NAiCT 专栏对应真实仓库 `frc6487-huangzeyuan/TVC-Studio`、`ClockworkKnights/FRC-Robot-Dashboard`（只读数据、队伍标识 6487）与本专栏；封面 `public/images/tvc-studio.webp`、`tvc-research.webp`、`robot-dashboard.webp` 来自本机真实截图，已裁掉本机路径。
 
 ## 内容管理与发布
+- 后续文章修改统一在 Pages CMS 中进行。先核对当前草稿和远端版本，不直接改本地文章后推送。发布网站代码时单独检查已有内容差异，避免覆盖 CMS 的更新。
 - `/admin/` 的 GitHub 登录使用 Pages CMS，配置在根目录 `.pages.yml`，仅授权这个网站仓库。博客、教程和已有 MDX 分集合，正文保持源码。新增字段同时维护 `src/utils/content-schema.ts`、CMS 和站内表单。站内绑定用 `src/data/site.ts` 的账号名及固定用户 ID 核对仓库权限。禁止向前端、仓库或日志写入真实令牌和管理员密码。
 - 管理员密码只解锁当前浏览器加密的凭据与草稿。上传仅允许 UTF-8 的单个 .md，更新时保留原文件 SHA 核对并发更改。`src/utils/markdown.mjs` 清理普通 Markdown 和后台预览中的活动内容。MDX 在构建时会执行组件，只允许可信源码。
 - 博客与教程共用 `src/utils/catalog.ts`、`src/components/Catalog.astro` 和 `src/layouts/Reading.astro`。分页首屏静态可读，筛选可跨页。保留文章旧链接和编辑入口的仓库相对路径。管理页不进 sitemap 或搜索。
@@ -34,3 +35,5 @@
 - NAiCT 学习主页 /naict/start/ 使用 ?from=study 显示 StudyBar，按 src/utils/study.ts 的稳定项目 ID 保存手动进度并返回 #item-…。与原有自动判题、章节续读和比赛日勾选分开。题库与锚点统一由 src/data/exercises.ts 提供，src/scripts/naict.js 负责运行交互。新增学习项时核对主页总数和 tests/naict.spec.ts。
 - 17 道 Python 练习中第 14–17 题为挑战，题组可在测试数组后附提示。比赛复盘的现场图 naict-pass.webp、naict-hall.webp 按站主要求保留完整画面，包括姓名、桌牌和证件二维码。
 - 比赛复盘用“我们”讲团队共同的判断与成绩，按实际经历写，避免替个人分配功劳或虚构现场对话。
+- 复盘以站主提供的新版为准，个人观感用“我”，团队操作用“我们”。博客从实际疑问讲起，调侃后可用“（）”，不用每段都加。报到日与正式比赛第一天分开写。
+- 首页大标题读取 github.username，不显示下方标语。署名和页脚仍使用 profile.name。

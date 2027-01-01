@@ -11,7 +11,6 @@ import Medal from '@/components/Medal.astro';
 import Mail from '@lucide/astro/icons/mail';
 import { profile } from '@/data/profile';
 import { projects } from '@/data/projects';
-import { apps } from '@/data/apps';
 import { getPosts } from '@/utils/blog';
 import { getGuide } from '@/utils/guide';
 
@@ -19,7 +18,7 @@ const [posts, guide] = await Promise.all([getPosts(), getGuide()]);
 const featured = projects.filter((p) => p.featured).slice(0, 3);
 const shortcuts = [
   { label: '学习主页', path: 'naict/start/' },
-  { label: '策略模拟器', path: 'apps/policy-sim/' },
+  { label: '模型与推理', path: 'naict/#models' },
   { label: '论文笔记', path: 'naict/#papers' },
 ];
 ---
@@ -54,24 +53,6 @@ const shortcuts = [
         ))}
       </div>
       {!featured.length && <p class="empty">暂时还没有精选项目。</p>}
-    </section>
-
-    <section class="experiments">
-      <SectionHeading title="独立应用" label="Apps" more="全部应用" path="/apps/" />
-      <div class="experiments-list">
-        {apps.slice(0, 3).map((app) => (
-          <a href={url(app.path)}>
-            <div class="media">
-              <img src={url(app.preview)} alt="" width="224" height="126" loading="lazy" decoding="async" />
-            </div>
-            <div>
-              <span>{app.category}</span>
-              <h3>{app.name}</h3>
-            </div>
-            <ArrowUpRight size={18} />
-          </a>
-        ))}
-      </div>
     </section>
 
     <section class="contact flex flex-wrap gap-6 items-center justify-between" id="contact">
@@ -121,9 +102,8 @@ const shortcuts = [
   }
   .topic strong { display: flex; align-items: center; gap: .6rem; font-size: 1.4rem; }
   .topic span { font-size: .88rem; margin-top: .38rem; }
-  .shortcuts, .shortcuts a, .experiments-list a { display: flex; align-items: center; }
+  .shortcuts, .shortcuts a { display: flex; align-items: center; }
   .shortcuts { justify-content: space-between; margin-top: .6rem; }
-  .experiments-list span { color: var(--muted); font-size: .82rem; }
   .shortcuts a {
     gap: 0.4rem;
     font-weight: 510;
@@ -131,15 +111,15 @@ const shortcuts = [
     color: var(--secondary);
     min-height: 42px;
   }
-  .shortcuts :global(svg), .experiments-list :global(svg) {
+  .shortcuts :global(svg) {
     color: var(--muted);
     transition: transform 0.2s;
     flex-shrink: 0;
   }
-  .shortcuts a:hover, .experiments-list a:hover {
+  .shortcuts a:hover {
     color: var(--accent);
   }
-  .shortcuts a:hover :global(svg), .experiments-list a:hover :global(svg) {
+  .shortcuts a:hover :global(svg) {
     color: var(--accent);
     transform: translate(2px, -2px);
   }
@@ -147,7 +127,7 @@ const shortcuts = [
     padding-block: clamp(2.5rem, 4.35vw, 4rem);
     min-width: 0;
   }
-  #featured, .experiments, .contact {
+  #featured, .contact {
     border-top: 1px solid var(--line);
   }
   .explore {
@@ -155,32 +135,11 @@ const shortcuts = [
     grid-template-columns: 1.65fr 1fr;
     column-gap: 5%;
   }
-  .experiments-list { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.5rem; }
-  .experiments-list a {
-    padding-block: 1.6rem;
-    gap: 1.1rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .experiments-list .media {
-    width: clamp(82px, 8.4vw, 120px);
-    border-radius: 7px;
-  }
-  .experiments-list h3 {
-    font-size: 1.08rem;
-    font-weight: 560;
-    margin-top: 0.35rem;
-  }
-  .experiments-list :global(svg) {
-    margin-left: auto;
-  }
   .contact p {
     margin-top: 0.6rem;
     color: var(--muted);
   }
   @media (max-width: 940px) {
-    .experiments-list a:last-child { border-bottom: 1px solid var(--line); }
-    .experiments-list { grid-template-columns: 1fr; gap: 0; }
     .topic { aspect-ratio: 2.1; }
     .explore {
       grid-template-columns: 1fr;
@@ -188,16 +147,9 @@ const shortcuts = [
     .latest {
       padding-bottom: 0;
     }
-    .experiments-list .media {
-      width: clamp(84px, 18vw, 110px);
-    }
   }
   @media (max-width: 540px) {
     .shortcuts a { gap: .15rem; font-size: .82rem; }
     .topic { aspect-ratio: 1.55; }
-    .experiments-list a {
-      gap: 0.9rem;
-      padding-block: 1.2rem;
-    }
   }
 </style>

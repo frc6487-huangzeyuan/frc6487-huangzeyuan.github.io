@@ -19,10 +19,6 @@ const paths = [
   'naict/guide/',
   'naict/guide/page/2/',
   'naict/guide/01-robot-and-stack/',
-  'apps/',
-  'apps/trajectory/',
-  'apps/policy-sim/',
-  'apps/pathfinding/',
   'tools/',
   'tools/motion/',
   'tools/rotation/',
@@ -46,7 +42,7 @@ test('手机、平板和桌面下没有横向溢出，滑块留有操作间距',
         const viewport = document.documentElement.clientWidth;
         const outside = [
           ...document.querySelectorAll(
-            'h1, .button, .header-inner, .data-readout, .viewer, .workspace, .app, .project, article, main, footer',
+            'h1, .button, .header-inner, .data-readout, .viewer, .workspace, .project, article, main, footer',
           ),
         ]
           .filter((n) => {
@@ -67,7 +63,7 @@ test('手机、平板和桌面下没有横向溢出，滑块留有操作间距',
   expect(overflow).toEqual([]);
 });
 
-test('抽检无障碍规则，覆盖深浅主题、表单和独立应用', async ({ page }) => {
+test('抽检无障碍规则，覆盖深浅主题和表单', async ({ page }) => {
   test.setTimeout(240_000);
   const issues: string[] = [];
   for (const path of [
@@ -85,14 +81,10 @@ test('抽检无障碍规则，覆盖深浅主题、表单和独立应用', async
     'naict/cheatsheet/',
     'naict/guide/',
     'naict/guide/page/2/',
-    'apps/',
-    'apps/policy-sim/',
     'tools/',
     'tools/arm/',
     'tools/rotation/',
     'tools/motion/',
-    'apps/trajectory/',
-    'apps/pathfinding/',
     'about/',
     'admin/',
   ]) {

@@ -16,18 +16,18 @@ export const profile = {
   interests: [
     { zh: '具身智能', en: 'Embodied AI', detail: '用 AlohaMini 录一段夹取示范，再从腕部录像里找抓空的原因。', link: '赛道四备赛指南', path: 'naict/guide/' },
     { zh: '机器人', en: 'Robotics', detail: '调试 FRC 机器人时，对照传感器读数、供电和机构动作。', link: 'FRC Robot Dashboard', path: 'projects/robot-dashboard/' },
-    { zh: '自主系统', en: 'Autonomous Systems', detail: '把同一组控制点连成折线和样条，比较转弯时的轨迹。', link: '轨迹编辑器', path: 'apps/trajectory/' },
+    { zh: '自主系统', en: 'Autonomous Systems', detail: '比较不同插值方式下的位移、速度和加速度。', link: '运动曲线分析', path: 'tools/motion/' },
     {
       zh: '人工智能',
       en: 'Artificial Intelligence',
       detail: '调大推理延迟，观察机械臂还剩多少条动作可以执行。',
-      link: '策略执行模拟器', path: 'apps/policy-sim/',
+      link: '推理延迟实验', path: 'naict/#rtc',
     },
     {
       zh: '计算机科学',
       en: 'Computer Science',
-      detail: '让 A* 和 Dijkstra 在同一张地图上找路，比较访问过的格子。',
-      link: '网格寻路实验', path: 'apps/pathfinding/',
+      detail: '用 Python 在带有障碍的网格上求最短路径。',
+      link: '网格最短路径练习', path: 'naict/#exercise-min_steps',
     },
   ],
   // 展示的是项目中用到的技术，不作个人水平或履历声明

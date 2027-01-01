@@ -170,6 +170,9 @@ export async function startEditor(github: ReturnType<typeof repositoryClient>, k
       const { renderPreview } = await import('./preview');
       if (id !== previewId) return;
       body.innerHTML = renderPreview(text);
+      for (const formula of body.querySelectorAll<HTMLElement>('.katex-display')) {
+        if (formula.scrollWidth > formula.clientWidth) formula.tabIndex = 0;
+      }
     } catch (e) {
       if (id !== previewId) return;
       title.textContent = '暂时无法预览';

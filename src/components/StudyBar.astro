@@ -1,0 +1,55 @@
+---
+import { url } from '@/utils/paths';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+---
+<div id="study-bar" hidden>
+  <div class="wrap">
+    <a href={url('naict/start/')}><ArrowLeft size={16} />返回学习主页</a>
+    <span role="status" data-storage-warning hidden>无法保存</span>
+    <label><span id="study-task"></span><input type="checkbox" />已完成</label>
+  </div>
+</div>
+<script>
+  import { studyId, bindCompletion } from '@/utils/study';
+  import { url } from '@/utils/paths';
+
+  if (new URLSearchParams(location.search).get('from') === 'study') {
+    const bar = document.querySelector<HTMLElement>('#study-bar')!;
+    const box = bar.querySelector('input')!;
+    const sync = bindCompletion(box, () => {});
+    function showTask() {
+      const id = studyId(new URL(location.href));
+      bar.hidden = false;
+      bar.querySelector('a')!.href = url('naict/start/') + (id ? '#item-' + id : '');
+      const anchors = [...document.querySelectorAll('.exercise-anchor')];
+      const index = anchors.findIndex(anchor => anchor.id === id);
+      bar.querySelector('#study-task')!.textContent = index < 0 ? '' : '第 ' + (index + 1) + ' 题';
+      box.dataset.studyId = id;
+      box.parentElement!.hidden = !id;
+      sync();
+    }
+    showTask();
+    window.addEventListener('hashchange', showTask);
+    window.addEventListener('study-task', showTask);
+    // 沿用学习上下文进入下一课、正文练习或章节，普通浏览不带此参数。
+    document.querySelectorAll<HTMLAnchorElement>('.post-nav a, .prose a, .study a').forEach(link => {
+      if (link.getAttribute('href')?.startsWith('#') || link.origin !== location.origin) return;
+      const next = new URL(link.href);
+      if (!studyId(next) || next.search) return;
+      next.searchParams.set('from', 'study');
+      link.href = next.href;
+    });
+  }
+</script>
+<style>
+  :global(html:has(#study-bar:not([hidden]))) { --study-height: 44px; }
+  #study-bar { background: var(--soft); border-top: 1px solid var(--line); }
+  .wrap, a, label { display: flex; align-items: center; gap: .45rem; height: 43px; }
+  .wrap { justify-content: space-between; font-size: .88rem; }
+  a { color: var(--accent); font-weight: 600; }
+  label { cursor: pointer; }
+  input { width: 18px; height: 18px; accent-color: var(--accent); }
+  #study-task:empty { display: none; }
+  @media (max-width: 380px) { .wrap { font-size: .8rem; } }
+  @media print { #study-bar { display: none; } }
+</style>

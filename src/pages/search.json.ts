@@ -14,6 +14,12 @@ export const GET: APIRoute = async () => {
   const guide = await getGuide();
   return Response.json([
     {
+      title: 'NAiCT 学习主页 · 零基础学习路线',
+      type: '教程',
+      url: url('naict/start/'),
+      description: '从四帧夹爪记录、Python 入门到采集计划、模型评估和上机练习。',
+    },
+    {
       title: 'NAiCT 赛道四备赛指南',
       type: '教程',
       url: url('naict/guide/'),

@@ -3,7 +3,7 @@ import { getGuide } from './guide';
 import type { Collection } from './content-schema';
 
 export const catalog = {
-  blog: { size: 2, root: 'blog/', name: '技术博客' },
+  blog: { size: 8, root: 'blog/', name: '全部文章' },
   guide: { size: 6, root: 'naict/guide/', name: 'NAiCT 赛道四备赛指南' },
 };
 

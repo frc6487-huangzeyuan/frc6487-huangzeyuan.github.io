@@ -26,3 +26,11 @@
 
 文章与指南共用 `cover`、`coverAlt`，插图放在 `public/images/covers/`。原论文配图放在 `public/images/papers/`，保留坐标轴和图例，图注链接到 arXiv 具体版本和 PDF 页码，区别于教学示意图。章节末用能在现场核对的结果代替术语自测。
 论文笔记的正文、摘要和图注中，多人作者按站主指定的格式写作 `Zhao et al.`。
+
+## 阅读入口与兼容路径
+- 主导航“文章”和首页“浏览文章”直达 /blog/，首页最新文章直接进入正文。手机顶栏保留独立文章链接。文章列表每页 8 篇，未满两页时旧 /blog/page/2/ 跳转列表并保留脚本环境下的查询参数。文章从筛选列表进入时按同源来源恢复筛选，教程仍返回章节所在页。
+- 首页 NAiCT 照片直达指南，标题旁“进入专栏”到 /naict/。两处照片共用 src/components/Medal.astro，public/images/naict-medal-{720,1440}.webp 的奖牌位于右上，调整裁切时保留完整奖牌。
+- 2027-01-01 新增比赛复盘 naict-2026-review 与四篇入门教程，替代此前仅有 3 篇论文笔记的数量描述。/naict/start/ 按 naict-start-XX 顺序生成课程，课间导航独立于普通博客时间线。第 1、2、4 题锚点为 #exercise-frames、#exercise-rate、#exercise-split。复盘中 SO-101 算力是当时估算，过拟合是推测。入门练习数字不可当作实测。
+- NAiCT 学习主页 /naict/start/ 使用 ?from=study 显示 StudyBar，按 src/utils/study.ts 的稳定项目 ID 保存手动进度并返回 #item-…。与原有自动判题、章节续读和比赛日勾选分开。题库与锚点统一由 src/data/exercises.ts 提供，src/scripts/naict.js 负责运行交互。新增学习项时核对主页总数和 tests/naict.spec.ts。
+- 17 道 Python 练习中第 14–17 题为挑战，题组可在测试数组后附提示。比赛复盘的现场图 naict-pass.webp、naict-hall.webp 按站主要求保留完整画面，包括姓名、桌牌和证件二维码。
+- 比赛复盘用“我们”讲团队共同的判断与成绩，按实际经历写，避免替个人分配功劳或虚构现场对话。

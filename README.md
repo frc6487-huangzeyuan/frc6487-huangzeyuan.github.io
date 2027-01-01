@@ -333,7 +333,9 @@ git push origin main
 
 [基础概念与公式速查](https://frc6487-huangzeyuan.github.io/naict/cheatsheet/) 提供 16 个算例和两页 A4 打印布局。
 
-访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、六种模型对比、四个专栏实验、13 道 Python 编程题和 9 道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。
+[NAiCT 学习主页](https://frc6487-huangzeyuan.github.io/naict/start/) 汇集零基础课程、上机指南、实验、Python 题、复盘和论文。勾选进度保存在当前浏览器，和代码通过记录分开。第 14–17 题提供额外提示。
+
+访问 [/naict/](https://frc6487-huangzeyuan.github.io/naict/)，包含四阶段路线、六种模型对比、四个专栏实验、17 道 Python 编程题和 9 道自测题。练习进度和草稿保存在当前浏览器，运行时使用本站托管的 Skulpt 1.2.0。
 
 - [备赛教程](https://frc6487-huangzeyuan.github.io/naict/guide/) 按章节序号排列，支持按分组和标签跨页筛选。博客和教程共用 [目录逻辑](src/utils/catalog.ts) 与[阅读布局](src/layouts/Reading.astro)。
 - [模型对比](https://frc6487-huangzeyuan.github.io/naict/#models) 的数据在 `src/data/naict.ts`，能力以注明的 AlohaMini 代码版本为准。

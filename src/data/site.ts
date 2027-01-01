@@ -7,10 +7,10 @@ export const github = {
 
 export const navigation = [
   { label: '首页', path: '/' },
-  { label: '博客', path: '/blog/' },
+  { label: '文章', path: '/blog/' },
+  { label: 'NAiCT', path: '/naict/' },
   { label: '项目', path: '/projects/' },
   { label: '应用', path: '/apps/' },
   { label: '工具', path: '/tools/' },
-  { label: 'NAiCT', path: '/naict/' },
   { label: '关于', path: '/about/' },
 ];

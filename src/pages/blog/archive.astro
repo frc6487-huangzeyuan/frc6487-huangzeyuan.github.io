@@ -12,7 +12,7 @@ const years = Array.from(new Set(posts.map((p) => p.data.date.getUTCFullYear()))
   <div class="wrap inner-page narrow">
     <a class="back-link" href={url('blog/')}>
       <ArrowLeft size={17} />
-      技术博客
+      全部文章
     </a>
     <PageHeading label="Archive" title="文章归档" description={`共 ${posts.length} 篇文章`} />
     {!posts.length && <p class="empty">还没有发布文章。</p>}

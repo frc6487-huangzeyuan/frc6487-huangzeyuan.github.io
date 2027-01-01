@@ -25,8 +25,8 @@ test('首屏按钮、点云视图、主题持久化、页脚跳转', async ({ pa
   await page.locator('.brand').click();
   await page.getByLabel('返回顶部').click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await page.getByText('阅读博客').click();
-  await expect(page.locator('#main-nav [aria-current]')).toHaveText('博客');
+  await page.getByText('浏览文章').click();
+  await expect(page.locator('#main-nav [aria-current]')).toHaveText('文章');
 });
 
 test('移动导航键盘操作、返回焦点与路由', async ({ page }) => {
@@ -95,18 +95,16 @@ test('搜索资源不可达时使用静态清单', async ({ page }) => {
   await expect(page.locator('#map')).toBeVisible();
 });
 
-test('博客分页、跨页筛选、目录、公式、高亮与前后文', async ({ page, context }) => {
+test('文章列表、标签筛选、目录、公式、高亮与前后文', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-write', 'clipboard-read']);
   await page.goto('blog/');
-  // 每页两篇，首页为 why-you-need-attention 和 act-timing。
-  await expect(page.locator('[data-item]:visible')).toHaveCount(2);
+  await expect(page.locator('[data-item]:visible')).toHaveCount(8);
   const pager = page.locator('nav.pagination');
   await expect(pager).toBeVisible();
   await expect(pager.locator('[aria-current="page"]')).toHaveText('1');
   await expect(pager.locator('.prev')).toHaveCount(0);
   await expect(pager.locator('a.next')).toHaveAttribute('href', root + 'blog/page/2/');
   await expect(pager).toHaveAttribute('data-pagefind-ignore', '');
-  // 跨页筛选汇总所有卡片，清除后回到原页。
   await page.getByRole('button', { name: '论文笔记', exact: true }).click();
   await expect(page.locator('article:visible')).toHaveCount(4);
   await expect(pager).toBeHidden();
@@ -116,10 +114,10 @@ test('博客分页、跨页筛选、目录、公式、高亮与前后文', async
   await page.goBack();
   await expect(page.locator('article:visible')).toHaveCount(4);
   await page.click('#clear-filters');
-  await expect(page.locator('[data-item]:visible')).toHaveCount(2);
+  await expect(page.locator('[data-item]:visible')).toHaveCount(8);
   // 卡片标签链接带 ?tag=，进入后只留下对应文章。
-  await page.click('.tags a:text-is("#AM-ACT")');
-  await expect(page.locator('#tag')).toHaveValue('AM-ACT');
+  await page.click('.tags a:text-is("#RTC")');
+  await expect(page.locator('#tag')).toHaveValue('RTC');
   await expect(page.locator('article:visible')).toHaveCount(1);
   await expect(page.locator('article:visible h2 a')).toContainText('夹爪');
   await page.locator('article:visible h2 a').click();
@@ -139,9 +137,9 @@ test('博客分页、跨页筛选、目录、公式、高亮与前后文', async
   // 文章头部的标签链接回到博客列表并按标签筛选。
   await page.locator('.article-header .tag').first().click();
   await expect(page.locator('#tag')).toHaveValue('NAiCT');
-  // 归档列出全部 4 篇；最后一篇是 hand-to-robot，含表格、公式和站内链接。
+  // 归档列出全部 9 篇；最后一篇是 hand-to-robot，含表格、公式和站内链接。
   await page.getByRole('link', { name: '文章归档', exact: true }).click();
-  await expect(page.locator('.archive-link')).toHaveCount(4);
+  await expect(page.locator('.archive-link')).toHaveCount(9);
   await page.locator('.archive-link').last().click();
   await expect(page.locator('h1')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
   await expect(page.locator('.prose table')).toBeVisible();
@@ -151,27 +149,31 @@ test('博客分页、跨页筛选、目录、公式、高亮与前后文', async
   await expect(page.locator('h1')).toContainText('夹爪');
 });
 
-test('博客分页跳转、边界状态与第 2 页筛选', async ({ page }) => {
-  await page.goto('blog/');
-  await page.locator('nav.pagination a.next').click();
-  await expect(page).toHaveURL(root + 'blog/page/2/');
-  await expect(page.locator('[data-item]:visible')).toHaveCount(2);
-  await expect(page.locator('article:visible h2 a').last()).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
+test('手机文章入口、旧第二页链接与筛选返回', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.goto('./');
+  await page.locator('.latest article').first().locator('h3 a').click();
+  await expect(page.locator('h1')).toContainText('国一复盘');
+  await page.locator('.mobile-posts').click();
+  await expect(page).toHaveURL(root + 'blog/');
   const pager = page.locator('nav.pagination');
+  await pager.locator('a.next').click();
+  await expect(page).toHaveURL(root + 'blog/page/2/');
+  await expect(page.locator('[data-item]:visible')).toHaveCount(1);
   await expect(pager.locator('[aria-current="page"]')).toHaveText('2');
   await expect(pager.locator('.next')).toHaveCount(0);
   await expect(pager.locator('a.prev')).toHaveAttribute('href', root + 'blog/');
-  // 页码 1 指向 /blog/，不生成重复的 /blog/page/1/。
   await expect(pager.locator('a.page', { hasText: '1' })).toHaveAttribute('href', root + 'blog/');
-  // 选择第 1 页的标签也能直接到达该文章。
   await page.selectOption('#tag', 'AM-ACT');
-  await expect(page.locator('article:visible h2')).toContainText('夹爪');
+  await expect(page.locator('article:visible')).toHaveCount(2);
   await page.click('#clear-filters');
   await page.selectOption('#tag', 'HaMeR');
   await expect(page.locator('article:visible')).toHaveCount(1);
   await page.locator('article:visible h2 a').click();
   await expect(page.locator('h1')).toHaveText('看懂人手动作，离机器人学会抓取还有多远？');
   await expect(page.locator('.prose table')).toBeVisible();
+  await page.locator('.reading-return').click();
+  await expect(page.locator('#tag')).toHaveValue('HaMeR');
   // 第 1 页路由不重复生成。
   const duplicate = await page.request.get('blog/page/1/');
   expect(duplicate.status()).toBe(404);
@@ -269,9 +271,9 @@ test.describe('静态阅读', () => {
     await page.goto('./');
     await expect(page.locator('#main-nav')).toBeVisible();
     await expect(page.locator('.search-trigger')).toBeHidden();
-    await page.locator('#main-nav').getByText('博客').click();
+    await page.locator('#main-nav').getByText('文章').click();
     await expect(page.locator('.filters')).toBeHidden();
-    await expect(page.locator('nav.pagination')).toBeVisible();
+    await expect(page.locator('article:visible')).toHaveCount(8);
     await page.locator('article:visible h2 a').first().click();
     await expect(page.locator('.prose')).toBeVisible();
     await page.locator('#main-nav').getByText('应用').click();

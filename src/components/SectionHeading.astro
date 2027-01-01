@@ -3,7 +3,7 @@ import ArrowRight from '@lucide/astro/icons/arrow-right';
 import { url } from '@/utils/paths';
 interface Props {
   title: string;
-  label: string;
+  label?: string;
   more?: string;
   path?: string;
 }
@@ -13,9 +13,7 @@ const { title, label, more, path } = Astro.props;
 <div class="section-heading flex items-center justify-between gap-4">
   <div class="flex items-baseline gap-4">
     <h2 class="section-title">{title}</h2>
-    <span class="micro" lang="en">
-      {label}
-    </span>
+    {label && <span class="micro" lang="en">{label}</span>}
   </div>
   {more && path && (
     <a href={url(path)} class="text-link">

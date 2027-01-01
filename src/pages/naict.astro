@@ -1,4 +1,6 @@
 ---
+import { exercises } from '@/data/exercises';
+import Medal from '@/components/Medal.astro';
 import Site from '@/layouts/Site.astro';
 import PolicyGuide from '@/components/PolicyGuide.astro';
 import { getGuide } from '@/utils/guide';
@@ -118,41 +120,16 @@ const quiz = [
         <p>
           赛场上调试时间有限。题目允许的话，建议只练单臂夹取。哪边够得着、看得清，就用哪边把方块夹起来。
         </p>
+        <div class="row">
+          <a class="button primary" href={url('naict/start/')}>学习主页 →</a>
+          <a class="text-link" href={url('blog/naict-2026-review/')}>全国一等奖复盘 ↗</a>
+        </div>
       </div>
-      <svg viewBox="0 0 360 185" role="img" aria-label="单臂夹起方块，虚线标出方块原来的位置">
-        <defs>
-          <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1" fill="var(--border)" />
-          </pattern>
-        </defs>
-        <rect width="360" height="185" fill="url(#dots)" />
-        <path d="M22 155H337" stroke="var(--border)" stroke-dasharray="4 4" />
-        <g transform="translate(300 0) scale(-1 1)" stroke="var(--blue)" fill="var(--bg)" stroke-width="2.5">
-            <path d="M27 154V143H78V154ZM44 142L21 63L87 26L147 77L137 88L84 46L39 69L61 142Z" />
-            {[
-              [30, 66],
-              [85, 36],
-              [141, 83],
-              [52, 141],
-            ].map(([x, y]) => (
-              <circle cx={x} cy={y} r="9" />
-            ))}
-          <path d="M149 83H180V96M164 114V96H196V114" fill="none" />
-        </g>
-        <rect x="105" y="99" width="30" height="24" rx="3" fill="var(--accent)" />
-        <g stroke="var(--accent)" fill="none" stroke-width="1.6">
-          <rect x="105" y="131" width="30" height="24" rx="3" stroke-dasharray="4 3" />
-          <path d="M87 145V103M81 109L87 103L93 109" />
-        </g>
-      </svg>
+      <figure>
+        <Medal />
+        <figcaption>首届全国青少年人工智能大赛决赛 · 上海 2026</figcaption>
+      </figure>
     </header>
-    <nav aria-label="专栏目录">
-      {sections.map(([id, t], i) => (
-        <a href={'#' + id}>
-          <span>0{i + 1}</span> {t}
-        </a>
-      ))}
-    </nav>
     <div class="entry-links">
       <a class="sheet-link" href={url('naict/guide/')}>
         <strong>赛道四备赛指南 ↗</strong>
@@ -167,6 +144,13 @@ const quiz = [
         <span>拖动块长、延迟与 RTC，看队列怎样衔接</span>
       </a>
     </div>
+    <nav aria-label="专栏目录">
+      {sections.map(([id, t], i) => (
+        <a href={'#' + id}>
+          <span>0{i + 1}</span> {t}
+        </a>
+      ))}
+    </nav>
     <section id="s0">
       <small>01　/　ROADMAP</small>
       <h2>先把方块夹起来</h2>
@@ -249,17 +233,19 @@ const quiz = [
       <small>07　/　PYTHON LAB</small>
       <h2>用 Python 处理示范数据与算法</h2>
       <p>
-        共 13 题，前 8 题是基础练习，从列表、循环和条件判断开始；后 5 题是算法练习，覆盖时间集成加权平均、单调队列、网格最短路径、多轮 RTC
-        缺口统计和带裁剪的去噪更新。选择题目，修改函数，再运行测试。代码通过浏览器本地的 Skulpt
-        执行，支持 Python 3 的常用语法子集，无需安装环境。第 7、8 题仍可用于检验你对 Diffusion
-        动作窗口与 RTC 延迟的理解，第 11 题把单轮缺口推广到多轮队列。
+        共 {exercises.length} 题。第 1–4 题练 Python 语法，5–8 题处理示范和动作窗口，9–13 题练算法。
+        <a class="inline-link" href="#exercise-align">直接挑战第 14–17 题</a>，处理双相机对齐、稳定抓取、延迟融合和定向停靠。
+        题目为自编教学场景。代码由浏览器本地的 Skulpt 执行，支持 Python 3 常用语法子集。
       </p>
       <article id="lab" data-worker={url('/naict/runner.js')}>
-        <span id="exercise-window"></span>
-        <span id="exercise-delay"></span>
+        {exercises.map(({ id }) => <span class="exercise-anchor" id={id}></span>)}
         <select id="task" aria-label="编程题目"></select>
         <p id="prompt"></p>
         <pre id="example"></pre>
+        <details id="hint" hidden>
+          <summary>查看解题提示</summary>
+          <p></p>
+        </details>
         <div class="editor-wrap">
           <pre id="highlight" aria-hidden="true"><code id="highlight-code"></code></pre>
           <textarea spellcheck="false" id="editor" aria-label="Python 编辑器" rows="8"></textarea>
@@ -313,9 +299,9 @@ const quiz = [
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-    margin-top: 16px;
+    margin-block: 16px 24px;
   }
-  #s0 .inline-link { text-decoration: underline; text-underline-offset: 3px; }
+  .study p .inline-link { text-decoration: underline; text-underline-offset: 3px; }
   .sheet-link {
     display: flex;
     flex-direction: column;
@@ -339,6 +325,19 @@ const quiz = [
     color: var(--secondary);
     font-size: 0.9rem;
   }
+  #task { width: 100%; }
+  @media (max-width: 480px) {
+    #task { font-size: .84rem; padding-inline: .45rem; }
+  }
+  .exercise-anchor { display: block; }
+  figure :global(img) {
+    width: 100%;
+    aspect-ratio: 1.8;
+    object-fit: cover;
+    object-position: right 30%;
+    border-radius: 16px;
+  }
+  figcaption { color: var(--muted); margin-top: .5rem; font-size: .78rem; }
   .study {
     max-width: 1050px;
     padding-block: 55px 90px;
@@ -352,7 +351,7 @@ const quiz = [
     align-items: center;
   }
   header {
-    grid-template-columns: 1.45fr 1fr;
+    grid-template-columns: 1.25fr 1fr;
     margin-bottom: 35px;
   }
   h1,
@@ -650,10 +649,7 @@ const quiz = [
     .grid2 {
       grid-template-columns: 1fr;
     }
-    header svg {
-      width: 70%;
-      margin: auto;
-    }
+
     .study {
       padding-top: 32px;
     }

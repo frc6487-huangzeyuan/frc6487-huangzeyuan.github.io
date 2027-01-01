@@ -1,4 +1,5 @@
 ---
+import StudyBar from './StudyBar.astro';
 import Search from '@lucide/astro/icons/search';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
@@ -25,6 +26,7 @@ const active = (path: string) => (path === '/' ? current === url('/') : current.
       ))}
     </nav>
     <div class="controls flex items-center">
+      <a class="mobile-posts" href={url('blog/')} aria-current={active('/blog/') ? 'page' : undefined}>文章</a>
       <button
         class="search-trigger"
         data-search-open
@@ -62,6 +64,7 @@ const active = (path: string) => (path === '/' ? current === url('/') : current.
       </button>
     </div>
   </div>
+  <StudyBar />
 </header>
 <style>
   .site-header {
@@ -143,6 +146,7 @@ const active = (path: string) => (path === '/' ? current === url('/') : current.
     background: var(--line);
     margin-inline: 0.35rem;
   }
+  .mobile-posts,
   .menu,
   #theme-toggle :global(.moon),
   :global([data-theme='light']) #theme-toggle :global(.sun) {
@@ -164,6 +168,14 @@ const active = (path: string) => (path === '/' ? current === url('/') : current.
     .header-inner {
       display: flex;
       justify-content: space-between;
+    }
+    .mobile-posts {
+      display: inline-flex;
+      align-items: center;
+      padding-inline: .55rem;
+      min-height: 42px;
+      font-weight: 600;
+      color: var(--accent);
     }
     .menu {
       display: inline-flex;

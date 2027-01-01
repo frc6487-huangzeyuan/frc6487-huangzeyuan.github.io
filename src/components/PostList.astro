@@ -33,7 +33,7 @@ const Heading = expanded ? 'h2' : 'h3';
           </div>
         )}
       </div>
-      {expanded && post.data.cover ? (
+      {post.data.cover ? (
         <div class="media">
           <img
             src={url(post.data.cover)}
@@ -96,8 +96,14 @@ const Heading = expanded ? 'h2' : 'h3';
   .tags a:hover {
     color: var(--accent);
   }
+  .post-list:not(.expanded) .media {
+    order: -1;
+    width: clamp(106px, 11vw, 145px);
+  }
+  .info { flex: 1; }
+  .post-list:not(.expanded) article { gap: 1.2rem; padding-block: 1.1rem; }
   .expanded article {
-    padding-block: 1.72rem;
+    padding-block: 1.4rem; flex-direction: row-reverse;
   }
   .expanded :is(h2, h3) {
     font-size: clamp(1.12rem, 1.85vw, 1.5rem);
@@ -122,18 +128,20 @@ const Heading = expanded ? 'h2' : 'h3';
     font-size: 0.82rem;
   }
   @media (max-width: 680px) {
-    .expanded article {
-      flex-direction: column-reverse;
-      align-items: stretch;
-      gap: 1.3rem;
-    }
+    .post-list:not(.expanded) article { gap: .8rem; }
+    .post-list:not(.expanded) .media { width: 26%; }
+    .meta { font-size: .75rem; }
+    h3 { text-wrap: pretty; font-size: 1rem; margin-top: .25rem; }
+    .expanded article { padding-block: 1.2rem; }
+    .expanded .media { display: none; }
+    .expanded p { font-size: .91rem; line-height: 1.7; }
+    .expanded .tags { gap: .35rem .7rem; }
     .expanded article > :global(svg) {
       display: none;
     }
-    .media {
-      width: 100%;
-    }
+
     .expanded .info {
+      flex: auto;
       width: 100%;
     }
     article {

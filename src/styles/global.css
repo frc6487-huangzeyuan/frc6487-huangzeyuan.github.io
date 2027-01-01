@@ -41,13 +41,13 @@
   --shadow: rgb(0 0 0 / 30%);
   --max-width: 1200px;
   --gutter: clamp(1.25rem, 7.2vw, 8rem);
-  --header-height: 76px;
-  --radius: 10px;
+  --header-height: 70px;
+  --radius: 12px;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f6f9ff;
+  --bg: #fafbfe;
   --header: rgb(255 255 255 / 90%);
   --surface: #fff;
   --raised: #ebf1fc;
@@ -69,10 +69,10 @@
 
 :root[data-theme='light'] body {
   background: radial-gradient(ellipse 68% 420px at 86% 0, #e3f7fc, transparent),
-    radial-gradient(ellipse 55% 440px at 10% 0, #ebeaff, transparent);
+    radial-gradient(ellipse 55% 440px at 10% 0, #edf0ff, transparent);
 }
 :root[data-theme='light'] .button.primary {
-  background: linear-gradient(115deg, var(--accent), #6742c5);
+  background: linear-gradient(115deg, var(--accent), #4946c4);
   box-shadow: 0 6px 16px rgb(60 65 190 / 18%);
 }
 :root[data-theme='light'] .button.primary:hover {
@@ -82,7 +82,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: calc(var(--header-height) + 24px);
+    scroll-padding-top: calc(var(--header-height) + var(--study-height, 0px) + 24px);
     background: var(--bg);
   }
   body {

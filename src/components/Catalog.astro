@@ -44,8 +44,9 @@ const summary = blog ? `${items.length} 篇文章` : `${items.length} 章教程`
 <Site title={current > 1 ? `${name} · 第 ${current} 页` : name} description={description} type={blog ? '博客' : '专栏'}>
   <div class:list={["wrap inner-page catalog-page", { "guide-page": !blog }]}>
     {blog ? (
-      <PageHeading label="Blog" title={name} description={description}>
+      <PageHeading label="Articles" title={name}>
         <nav aria-label="文章相关链接">
+          <a class="text-link" href={url('naict/start/')}>NAiCT 学习主页</a>
           <a class="text-link" href={url('blog/archive/')}><Archive size={17} />文章归档</a>
           <a class="text-link" href={url('rss.xml')}><Rss size={17} />订阅 RSS</a>
         </nav>
@@ -67,6 +68,7 @@ const summary = blog ? `${items.length} 篇文章` : `${items.length} 章教程`
           </div>
           <nav aria-label="赛场速查" data-pagefind-ignore>
             {basics && <a class="button" href={guideLink(basics) + "#参赛前置知识"}>参赛前置知识</a>}
+            <a class="button" href={url('naict/start/')}>NAiCT 学习主页</a>
             {training && <a class="button" href={guideLink(training) + '#赛场训练策略'}>
               <Play size={16} />训练策略
             </a>}
@@ -92,7 +94,9 @@ const summary = blog ? `${items.length} 篇文章` : `${items.length} 章教程`
   </div>
 </Site>
 <style>
-  .catalog-page { max-width: 1080px; }
+  .catalog-page { max-width: 1080px; padding-top: clamp(1.5rem, 3vw, 2.75rem); }
+  .catalog-page :global(.page-heading) { margin-bottom: 1.6rem; gap: 1rem; }
+  .catalog-page :global(.filters) { margin-bottom: 1.25rem; }
   nav { display: flex; gap: 1.15rem; flex-wrap: wrap; align-items: center; }
   .guide-page { max-width: 1160px; padding-top: clamp(1.2rem, 2.8vw, 2.5rem); }
   .guide-actions, .guide-lead {

@@ -1,13 +1,21 @@
 ---
 import Reading from '@/layouts/Reading.astro';
-import { getPosts, type Post } from '@/utils/blog';
+import { getPosts, isLesson, type Post } from '@/utils/blog';
 
 export async function getStaticPaths() {
   const entries = await getPosts();
-  return entries.map((entry, index) => ({
-    params: { id: entry.id },
-    props: { entry, index, prev: entries[index + 1], next: entries[index - 1] },
-  }));
+  const lessons = entries.filter(isLesson).sort((a,b) => a.id.localeCompare(b.id));
+  const articles = entries.filter(p => !isLesson(p));
+  return entries.map((entry, index) => {
+    const course = isLesson(entry);
+    const group = course ? lessons : articles;
+    const at = group.indexOf(entry);
+    const direction = course ? 1 : -1;
+    return {
+      params: { id: entry.id },
+      props: { entry, index, prev: group[at - direction], next: group[at + direction] },
+    };
+  });
 }
 interface Props { entry: Post; index: number; prev?: Post; next?: Post }
 ---

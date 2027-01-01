@@ -1,0 +1,173 @@
+---
+import Site from '@/layouts/Site.astro';
+import { url } from '@/utils/paths';
+import { getPosts, postLink, isLesson } from '@/utils/blog';
+import { getGuide, guideLink } from '@/utils/guide';
+import { studyId } from '@/utils/study';
+import { exercises } from '@/data/exercises';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+
+const posts = (await getPosts()).filter(p => p.data.tags.includes('NAiCT'));
+const lessons = posts.filter(isLesson).sort((a,b) => a.id.localeCompare(b.id));
+const chapters = await getGuide();
+function item(path: string, title: string, description = '') {
+  const target = new URL(path, Astro.url);
+  target.searchParams.set('from', 'study');
+  return { id: studyId(target), title, description, href: target.pathname + target.search + target.hash };
+}
+const groups = [
+  {
+    id: 'start', title: '零基础学习路线',
+    intro: '从一次抓取开始，只需要浏览器、纸笔和一块橡皮。',
+    items: lessons.map(p => item(postLink(p), p.data.title.split('｜').at(-1)!, p.data.description)),
+  },
+  {
+    id: 'python', title: 'Python 练习',
+    intro: '第 1、2 题对应第二课，第 4 题对应第三课。已有编程经验可以从第 14 题开始。',
+    items: exercises.map(({ id, title, level }) => item(url('naict/#' + id), title, level)),
+  },
+  {
+    id: 'labs', title: '模型实验与自测',
+    intro: '先调节参数，观察预测结果，再用九道题检查理解。',
+    items: [
+      ['s1', '夹爪开度与预测误差'], ['s2', '动作分块与时间窗口'],
+      ['models', '六种策略对比'], ['inference', '时间集成与推理延迟'], ['s4', '综合自测'],
+    ].map(([id, title]) => item(url('naict/#' + id), title!)),
+  },
+  {
+    id: 'practice', title: '上机备赛指南',
+    intro: '01–03 连接与校准，04–06 采集与回放，07–10 训练、评估与比赛。上机前和指导老师确认设备规程与停机方式。',
+    items: chapters.map(c => item(guideLink(c), c.data.title, [c.data.part, c.data.duration].filter(Boolean).join(' · '))),
+  },
+  {
+    id: 'reading', title: '比赛复盘与论文笔记',
+    intro: '回到赛场上的问题，看看模型和数据怎样影响一次抓取。',
+    items: posts.filter(p => !isLesson(p)).map(p => item(postLink(p), p.data.title, p.data.category)),
+  },
+];
+const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+---
+<Site title="NAiCT 学习主页" type="教程" description="零基础学习路线、Python 练习、模型实验、十章上机指南和比赛复盘。">
+  <div class="wrap dashboard">
+    <a class="back-link" href={url('naict/')}><ArrowLeft size={15} />赛道四专栏</a>
+    <div class="lead">
+      <div>
+        <h1 data-pagefind-meta="title">NAiCT 学习主页</h1>
+        <p>青少年具身智能大赛 · 高中组 · AlohaMini 单臂夹取</p>
+      </div>
+      <a id="continue-study" class="button primary" href={lessons[0] ? item(postLink(lessons[0]), '').href : '#start'}>
+        <span>开始学习</span><ArrowRight size={17} />
+      </a>
+    </div>
+    <div class="columns">
+      <aside>
+        <div class="stats">
+          <strong>学习进度</strong><output id="study-count">0 / {total}</output>
+          <progress aria-label="总进度" value="0" max={total}></progress>
+          <p>手动勾选，进度保存在当前浏览器。</p>
+          <p role="alert" data-storage-warning hidden>浏览器无法保存，刷新后可能丢失进度。</p>
+        </div>
+        <nav aria-label="学习分类">
+          {groups.map(group => (
+            <a href={'#' + group.id}>{group.title}<span data-count={group.id}>0/{group.items.length}</span></a>
+          ))}
+        </nav>
+      </aside>
+      <div>
+        {groups.map(group => (
+          <section id={group.id}>
+            <h2>{group.title}</h2>
+            <p>{group.intro}</p>
+            {group.id === 'python' && <a class="text-link mt-2" href="#item-exercise-align">跳到挑战题 <ArrowRight size={15} /></a>}
+            <ol>
+              {group.items.map(({id, title, description, href}, i) => (
+                <li id={'item-' + id}>
+                  <a href={href} class:list={{lesson: group.id === 'start'}}>
+                    <span class="num">{String(i + 1).padStart(2, '0')}</span>
+                    <div><h3>{title}</h3>{description && <p>{description}</p>}</div>
+                    <ArrowRight size={17} />
+                  </a>
+                  <label title="标记完成">
+                    <input type="checkbox" data-study-id={id} aria-label={'已完成 · ' + title} />
+                  </label>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </div>
+  </div>
+</Site>
+<script>
+  import { bindCompletion } from '@/utils/study';
+  const boxes = [...document.querySelectorAll<HTMLInputElement>('.dashboard input[data-study-id]')];
+  const resume = document.querySelector<HTMLAnchorElement>('#continue-study')!;
+  function render() {
+    const count = boxes.filter(b => b.checked).length;
+    document.querySelector('#study-count')!.textContent = count + ' / ' + boxes.length;
+    document.querySelector<HTMLProgressElement>('.stats progress')!.value = count;
+    document.querySelectorAll<HTMLElement>('[data-count]').forEach(el => {
+      const group = document.getElementById(el.dataset.count!)!;
+      el.textContent = group.querySelectorAll('input:checked').length + '/' + group.querySelectorAll('input').length;
+    });
+    const next = boxes.find(b => !b.checked);
+    resume.href = next?.closest('li')?.querySelector('a')?.href || '#start';
+    resume.querySelector('span')!.textContent = !next ? '全部完成 · 回顾' : count ? '继续学习' : '开始学习';
+  }
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; render(); });
+  }
+  boxes.forEach(box => bindCompletion(box, schedule));
+</script>
+<style>
+  .dashboard { max-width: 1120px; padding-block: 2rem 6rem; }
+  .back-link { margin-bottom: 1.2rem; }
+  .lead, .stats, nav a, li, li a, label { display: flex; align-items: center; }
+  .lead, nav a, .stats { justify-content: space-between; }
+  .lead { flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
+  h1 { font-size: clamp(1.85rem, 4vw, 2.85rem); font-weight: 680; letter-spacing: -.04em; }
+  h2 { font-size: 1.45rem; font-weight: 650; }
+  h3 { font-size: 1.05rem; font-weight: 590; line-height: 1.6; }
+  p { color: var(--muted); line-height: 1.7; margin-top: .4rem; font-size: .92rem; }
+  .columns { display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 5%; align-items: start; }
+  aside { position: sticky; top: calc(var(--header-height) + 1.5rem); }
+  .stats { flex-wrap: wrap; background: var(--wash, var(--raised)); border-radius: 14px; padding: 1.25rem; }
+  .stats p { font-size: .8rem; }
+  .num { flex: none; white-space: nowrap; }
+  progress { width: 100%; height: .55rem; margin-top: .85rem; accent-color: var(--accent); border: 0; border-radius: 9px; overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--border); }
+  progress::-webkit-progress-value { background: var(--accent); border-radius: 9px; }
+  progress::-moz-progress-bar { background: var(--accent); }
+  @media (scripting: none) { .stats, label, nav span, #continue-study { display: none; } }
+  nav { margin-top: 1rem; }
+  nav a { padding: .8rem; font-size: .93rem; min-height: 44px; border-radius: 9px; }
+  nav span, .num, output { font: 500 .86rem var(--font-mono); color: var(--accent); }
+  section { margin-bottom: 3.5rem; }
+  ol { margin-top: 1.3rem; border-bottom: 1px solid var(--line); }
+  li { border-top: 1px solid var(--line); }
+  li:target, nav a:hover, li:hover { background: var(--soft); }
+  li:target { box-shadow: inset 3px 0 var(--accent); }
+  li a { flex: 1; gap: 1.15rem; padding: 1rem .8rem; min-width: 0; overflow-wrap: anywhere; }
+  li a:hover h3, nav a:hover, li:has(input:checked) h3 { color: var(--accent); }
+  li p { font-size: .86rem; margin-top: .2rem; }
+  li :global(svg) { flex: none; color: var(--muted); margin-left: auto; }
+  label { padding: 14px; cursor: pointer; }
+  input { width: 19px; height: 19px; accent-color: var(--accent); }
+  @media (max-width: 820px) {
+    .columns { grid-template-columns: 1fr; gap: 1.7rem; }
+    aside { position: static; }
+    nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+    nav a { font-size: .83rem; padding: .45rem .6rem; background: var(--soft); min-height: 38px; }
+    nav span, li :global(svg) { display: none; }
+    li a { padding-inline: .5rem; gap: .65rem; }
+    label { padding: 13px; }
+    .lead { margin-bottom: 1.2rem; }
+    .stats { padding: 1rem; }
+    .dashboard { padding-top: 1.2rem; }
+  }
+</style>

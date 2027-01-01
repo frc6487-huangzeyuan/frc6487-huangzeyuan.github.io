@@ -54,7 +54,7 @@ function collectCss(file, css, source) {
 function collectHtml(file, root) {
   const ids = new Set();
   const source = new URL(encodeURI(file.replace(/(^|\/)index\.html$/, '$1')), home).href;
-  let canonical, og, lang, title;
+  let canonical, og, lang, title, refresh;
   function walk(node) {
     if (node.tagName) {
       const attr = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
@@ -62,6 +62,7 @@ function collectHtml(file, root) {
       if (node.tagName === 'a' && attr.name) ids.add(attr.name);
       if (node.tagName === 'html') lang = attr.lang;
       if (node.tagName === 'title') title = true;
+      if (attr['http-equiv'] === 'refresh') refresh = attr.content;
       if (attr.rel === 'canonical') canonical = attr.href;
       if (attr.property === 'og:image') og = attr.content;
       if (
@@ -84,8 +85,10 @@ function collectHtml(file, root) {
   anchors.set(file, ids);
   if (!file.startsWith('apps/') || file === 'apps/index.html') {
     if (!title || !lang || !og) fail(file + ' 缺少必要的文档元数据');
-    if (file !== '404.html' && canonical !== source)
-      fail(`${file} canonical 地址不符，期望 ${source}，实际 ${canonical}`);
+    const expected = file === 'blog/page/2/index.html' && refresh === '0;url=' + base + 'blog/'
+      ? new URL('blog/', home).href : source;
+    if (file !== '404.html' && canonical !== expected)
+      fail(`${file} canonical 地址不符，期望 ${expected}，实际 ${canonical}`);
   }
 }
 

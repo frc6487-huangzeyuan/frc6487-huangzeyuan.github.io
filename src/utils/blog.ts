@@ -9,3 +9,5 @@ export async function getPosts(): Promise<Post[]> {
 }
 
 export const postLink = (post: Post) => url(`blog/${post.id}/`);
+
+export const isLesson = (post: Post) => /^naict-start-\d+$/.test(post.id);

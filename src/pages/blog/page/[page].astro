@@ -1,10 +1,29 @@
 ---
+import { absolute, url } from '@/utils/paths';
 import Catalog from '@/components/Catalog.astro';
 import { catalogPaths } from '@/utils/catalog';
 
-export function getStaticPaths() {
-  return catalogPaths('blog');
+export async function getStaticPaths() {
+  const pages = await catalogPaths('blog');
+  // 原列表每页仅两篇，兼容收藏的第 2 页，文章增多后自动恢复常规分页。
+  return pages.length ? pages : [{ params: { page: '2' }, props: { current: 1 } }];
 }
 interface Props { current: number }
+const target = url('blog/');
 ---
-<Catalog group="blog" current={Astro.props.current} />
+{Astro.props.current === 1 ? (
+  <html lang="zh-CN">
+    <head>
+      <meta charset="utf-8" />
+      <title>前往全部文章</title>
+      <meta name="robots" content="noindex" />
+      <link rel="canonical" href={absolute('blog/', Astro.site)} />
+      <meta property="og:image" content={absolute('images/social.png', Astro.site)} />
+      <script is:inline define:vars={{ target }}>
+        location.replace(target + location.search + location.hash);
+      </script>
+      <meta http-equiv="refresh" content={'0;url=' + target} />
+    </head>
+    <body><a href={target}>前往全部文章</a></body>
+  </html>
+) : <Catalog group="blog" current={Astro.props.current} />}

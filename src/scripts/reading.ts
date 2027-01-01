@@ -10,6 +10,20 @@ const mobileToc = document.querySelector<HTMLDetailsElement>('.mobile-toc');
 const mobileLinks = [...document.querySelectorAll<HTMLAnchorElement>('.mobile-toc a')];
 const section = mobileToc?.querySelector<HTMLElement>('[data-current-section]');
 if (chapter) setupChecklists(prose, chapter);
+
+// 从筛选结果进入正文时，两个返回入口都回到同一份列表。
+const back = document.querySelector<HTMLAnchorElement>('.reading-links .back-link');
+if (!chapter && back && document.referrer) {
+  const from = new URL(document.referrer);
+  const root = back.pathname.replace(/page\/\d+\/$/, '');
+  if (from.origin === location.origin && from.pathname.startsWith(root) &&
+      /^(page\/\d+\/)?$/.test(from.pathname.slice(root.length)) &&
+      (from.searchParams.has('category') || from.searchParams.has('tag'))) {
+    back.href = from.href;
+    document.querySelector<HTMLAnchorElement>('.reading-return')!.href = from.href;
+    back.querySelector('span')!.textContent = '返回筛选结果';
+  }
+}
 let active = -2;
 let framePending = false;
 

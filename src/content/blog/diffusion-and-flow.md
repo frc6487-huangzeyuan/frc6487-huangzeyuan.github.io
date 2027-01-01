@@ -1,13 +1,17 @@
 ---
+title: 从 Diffusion Policy 到 π₀.₅，机器人怎样选一条路？
+description: 50 次从左边绕，50 次从右边绕，训练出来的机械臂却正好撞上了杯子。那往动作里加点噪声呢？
+date: 2026-12-28
+category: 论文笔记
+tags:
+  - Diffusion Policy
+  - π₀.₅
+  - X-VLA
+  - 流匹配
 cover: /images/papers/diffusion.png
 coverAlt: Chi et al. 图 2，条件扩散策略对动作序列去噪
-title: "从 Diffusion Policy 到 π₀.₅，机器人怎样选一条路？"
-description: "50 次从左边绕，50 次从右边绕，训练出来的机械臂却正好撞上了杯子。那往动作里加点噪声呢？"
-date: 2026-12-28
-category: "论文笔记"
-tags: ["NAiCT", "Diffusion Policy", "π₀.₅", "X-VLA", "流匹配"]
+draft: false
 ---
-
 <figure class="paper-chart">
 <a href="/images/papers/diffusion.png"><img src="/images/papers/diffusion.png" width="1618" height="463" loading="lazy" alt="Diffusion Policy 图 2，从左向右读，图像和状态用作条件，反复去噪的是中间那段动作，点击放大" /></a>
 <figcaption><a href="https://arxiv.org/pdf/2303.04137v5#page=3">Diffusion Policy · Chi et al.，原文图 2</a>　从左向右读，图像和状态用作条件，反复去噪的是中间那段动作。右侧展示了两种网络结构。</figcaption>
